@@ -4,6 +4,7 @@ import { ArrowUp, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { saveChat } from "@/lib/chat-history";
+import { parseContextCommand } from "@/lib/gemini-context";
 
 function friendlyError(e: Error) {
   const m = e.message.toLowerCase();
@@ -18,7 +19,9 @@ export function AskPill({
   kind,
   onClose,
   onTool,
+  onContext,
 }: {
+  onContext?: (topics: string) => Promise<string>;
   getBody: () => Record<string, unknown>;
   kind: string;
   onClose: () => void;
@@ -58,8 +61,16 @@ export function AskPill({
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);
 
+  const [note, setNote] = useState("");
   const send = (text: string) => {
     if (!text.trim() || busy) return;
+    const topics = parseContextCommand(text);
+    if (topics !== null && onContext) {
+      setInput("");
+      setNote("Researching…");
+      void onContext(topics).then(setNote, () => setNote("Couldn't set context. Try again."));
+      return;
+    }
     void sendMessage({ text });
     setInput("");
   };
@@ -97,6 +108,7 @@ export function AskPill({
           {error && <p className="text-[13px] text-destructive">{friendlyError(error)}</p>}
         </div>
       )}
+      {note && <p className="border-b border-border px-4 py-2 text-[12px] text-muted-foreground">✦ {note}</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();

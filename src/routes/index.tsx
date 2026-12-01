@@ -52,7 +52,7 @@ function Home() {
   const { view: rawView = "all" } = Route.useSearch();
   const { settings: appSettings } = useSettings();
   const view: View = appSettings.pages_only ? "pages" : rawView;
-  const [search, setSearch] = useState("");
+  const search = "";
   const [foldersOpen, setFoldersOpen] = useState(false);
   const setView = (next: View) =>
     void navigate({ to: "/", search: next === "all" ? {} : { view: next }, replace: true });
@@ -174,14 +174,15 @@ function Home() {
           )}
           <div className={cn("relative order-last w-full sm:order-none sm:ml-auto", classic ? "sm:w-80" : "sm:w-64")}>
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="search"
-              aria-label="Search notes and pages"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search"
-              className={cn("h-10 w-full pr-3 pl-10 text-sm outline-none transition-colors focus:border-brand focus:bg-card", classic ? "glass rounded-full border border-border" : "rounded-lg border border-transparent bg-muted/60")}
-            />
+            <button
+              type="button"
+              aria-label="Quick Find"
+              onClick={() => window.dispatchEvent(new Event("scrap:quickfind"))}
+              className={cn("flex h-10 w-full items-center pr-3 pl-10 text-left text-sm text-muted-foreground transition-colors hover:text-foreground", classic ? "glass rounded-full border border-border" : "rounded-lg border border-transparent bg-muted/60")}
+            >
+              <span className="flex-1">Quick Find</span>
+              <kbd className="text-[11px] opacity-70">⌘K</kbd>
+            </button>
           </div>
           <Link
             to="/trash"

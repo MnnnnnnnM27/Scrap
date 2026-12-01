@@ -5,7 +5,7 @@ export type ShortcutAction = "newNote" | "newPage" | "newBook" | "speakGemini" |
 export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   newNote: "New note",
   newPage: "New page",
-  search: "Spotlight",
+  search: "Quick Find",
   newBook: "New book",
   speakGemini: "Speak to Gemini",
   split: "Split view",

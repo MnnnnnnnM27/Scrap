@@ -25,7 +25,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { completeText } from "@/lib/ai.functions";
+import { completeText, researchContext } from "@/lib/ai.functions";
+import { contextPrompt, readGeminiContext, writeGeminiContext } from "@/lib/gemini-context";
 import {
   getDocument,
   getOrCreateShareLink,
@@ -64,6 +65,14 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
   const titleRef = useRef(title);
   titleRef.current = title;
   const [askOpen, setAskOpen] = useState(false);
+  const ctxRef = useRef("");
+  useEffect(() => {
+    const load = () => { ctxRef.current = contextPrompt(readGeminiContext(doc.id)); };
+    load();
+    window.addEventListener("scrap:gemini-context", load);
+    return () => window.removeEventListener("scrap:gemini-context", load);
+  }, [doc.id]);
+  const research = useServerFn(researchContext);
   const [split, setSplit] = useState(false);
   useEffect(() => { const toggle = () => setSplit(value => !value); window.addEventListener("scrap:split", toggle); return () => window.removeEventListener("scrap:split", toggle); }, []);
   const [slash, setSlash] = useState<SlashState | null>(null);
@@ -189,14 +198,14 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
       const before = text;
       aiTimer.current = setTimeout(async () => {
         try {
-          const res = await complete({ data: { before: before.slice(-4000), kind } });
+          const res = await complete({ data: { before: before.slice(-4000), kind, ...(ctxRef.current ? { context: ctxRef.current } : {}) } });
           if (suggestRef.current && e.getText() === before && res.suggestion) {
             setGhost((before.endsWith(" ") || res.suggestion.startsWith(" ") ? "" : " ") + res.suggestion);
           }
         } catch {
           /* autocomplete is best-effort */
         }
-      }, 1400);
+      }, ctxRef.current ? 450 : 600);
     },
   });
 
@@ -478,7 +487,14 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
         <AskPill
           kind={kind}
           onClose={() => setAskOpen(false)}
-          getBody={() => ({ documentTitle: title, documentText: editor?.getText() ?? "" })}
+          getBody={() => ({ documentTitle: title, documentText: editor?.getText() ?? "", geminiContext: ctxRef.current })}
+          onContext={async (topics) => {
+            if (!topics || /^(off|clear|none)$/i.test(topics)) { writeGeminiContext(doc.id, null); return "Context cleared."; }
+            const res = await research({ data: { topics, title, text: editor?.getText().slice(-8000) ?? "" } });
+            if (res.error) return res.error;
+            writeGeminiContext(doc.id, { topics, brief: res.brief });
+            return `Context set: ${topics}. Suggestions now use it.`;
+          }}
           onTool={(name, input) => (editor ? applyDocTool(editor, name, input) : "no editor")}
         />
       )}

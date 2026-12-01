@@ -564,3 +564,21 @@ html[data-surface="flat"] :is([role="dialog"], [role="menu"], [data-radix-popper
   position: absolute; bottom: 100%; left: -1px; white-space: nowrap;
   font: 500 10px/1.4 var(--font-ui); color: #fff; padding: 1px 5px; border-radius: 6px 6px 6px 0;
 }
+
+/* ---------- Quick Find: glass follows the surface setting, flat is solid ---------- */
+.quick-find {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  backdrop-filter: blur(40px) saturate(1.8);
+  box-shadow: 0 24px 70px -20px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+}
+html[data-surface="flat"] .quick-find {
+  background: var(--popover);
+  border-color: var(--border);
+  box-shadow: 0 12px 32px -16px rgb(0 0 0 / 0.25);
+}
+
+/* ---------- Dictation waveform ---------- */
+.dictation-wave { display: flex; align-items: center; gap: 2.5px; height: 22px; }
+.dictation-wave span { width: 2.5px; border-radius: 9999px; background: currentColor; height: 3px; transition: height 70ms linear; }

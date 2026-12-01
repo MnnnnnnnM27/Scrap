@@ -44,7 +44,7 @@ export async function listDocuments(trashed = false): Promise<ScrapDocument[]> {
     const { data, error } = await query;
     if (error) throw error;
     if (!trashed) cacheDocuments((data ?? []) as ScrapDocument[], true);
-    return ((data ?? []) as ScrapDocument[]).map(doc => ({ ...doc, ...offlineQueue()[doc.id]?.patch }));
+    return ((data ?? []) as ScrapDocument[]).map(doc => ({ ...doc, ...offlineQueue()[doc.id]?.patch }) as ScrapDocument);
   } catch (e) {
     if (trashed || !offline()) throw e;
     return Object.values(cachedDocuments())
@@ -60,7 +60,7 @@ export async function getDocument(id: string): Promise<ScrapDocument | null> {
     const { data, error } = await supabase.from("documents").select("*").eq("id", id).maybeSingle();
     if (error) throw error;
     if (data) cacheDocuments([data as ScrapDocument]);
-    return data ? { ...(data as ScrapDocument), ...offlineQueue()[id]?.patch } : null;
+    return data ? { ...(data as ScrapDocument), ...offlineQueue()[id]?.patch } as ScrapDocument : null;
   } catch (e) {
     const cached = cachedDocuments()[id];
     if (!offline() || !cached) throw e;

@@ -11,7 +11,7 @@ import { paginateBook } from "@/lib/books";
 export function BookTools({ editor, book, onChange, reading, onReading, words }: { editor: Editor; book: BookMetadata; onChange: (book: BookMetadata) => void; reading: boolean; onReading: (value: boolean) => void; words: number }) {
   const [open, setOpen] = useState(false);
   const [chapters, setChapters] = useState<{ title: string; pos: number }[]>([]);
-  useEffect(() => { const update = () => { const items: typeof chapters = []; editor.state.doc.descendants((node, pos) => { if (node.type.name === "heading" && node.attrs.level === 1) items.push({ title: node.textContent || "Untitled chapter", pos }); }); setChapters(items); }; update(); editor.on("update", update); return () => { editor.off("update", update); }; }, [editor]);
+  useEffect(() => { const update = () => { const items: typeof chapters = []; editor.state.doc.descendants((node, pos) => { if (node.type.name === "heading" && node.attrs["level"] === 1) items.push({ title: node.textContent || "Untitled chapter", pos }); }); setChapters(items); }; update(); editor.on("update", update); return () => { editor.off("update", update); }; }, [editor]);
   const cover = async (file: File | undefined, side: "front_cover" | "back_cover") => {
     if (!file) return;
     if (!file.type.startsWith("image/")) return void toast.error("Choose an image.");

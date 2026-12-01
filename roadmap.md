@@ -17,3 +17,9 @@
 - [ ] Author mode: books in Pages, covers, chapters, edit/read modes, page turning, writing target, new-book shortcut.
 - [ ] Replace Page reading/speaking estimates with persistent active editing time; test elapsed time.
 - [ ] Update Settings to v5 and verify signed-in desktop/mobile flows.
+
+## v5 (in progress)
+- [x] Apple-style live dictation waveform
+- [x] Gemini Context (`Gemini Context: topics` in Ask Gemini) + faster autocomplete
+- [x] Quick Find (⌘K, glass/flat, titles + text + topics) replaces Home search
+- [ ] Presentations (next session): Settings entry + toggle, slides with text/shapes/images, B/I/U, Google Fonts + custom fonts, .pptx and slideshow video export

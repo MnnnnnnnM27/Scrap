@@ -7,6 +7,7 @@ type ChatBody = {
   messages?: unknown;
   documentTitle?: string;
   documentText?: string;
+  geminiContext?: string;
 };
 
 const STYLE = `Be brutally direct. Give the shortest complete answer — no greetings, no preamble,
@@ -62,7 +63,7 @@ export const Route = createFileRoute("/api/chat")({
         const system = hasDoc
           ? `${DOCUMENT_PROMPT}\n\n--- DOCUMENT: ${body.documentTitle || "Untitled"} ---\n${(
               body.documentText ?? ""
-            ).slice(0, 24000)}\n--- END DOCUMENT ---`
+            ).slice(0, 24000)}\n--- END DOCUMENT ---${typeof body.geminiContext === "string" && body.geminiContext ? `\n\n--- GEMINI CONTEXT (pinned by the writer) ---\n${body.geminiContext.slice(0, 3000)}` : ""}`
           : RESEARCH_PROMPT;
 
         const gateway = createLovableAiGatewayProvider(key);

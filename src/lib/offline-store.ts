@@ -14,7 +14,7 @@ export function offlineQueue() { return read<Record<string, Entry>>("queue", {})
 export function cacheDocuments(docs: ScrapDocument[], replace = false) {
   const map = replace ? {} : cachedDocuments();
   const queue = offlineQueue();
-  for (const doc of docs) map[doc.id] = { ...doc, ...queue[doc.id]?.patch };
+  for (const doc of docs) map[doc.id] = { ...doc, ...queue[doc.id]?.patch } as ScrapDocument;
   write("docs", map);
 }
 export function stageDocumentSave(id: string, patch: SavePatch) {
@@ -24,7 +24,7 @@ export function stageDocumentSave(id: string, patch: SavePatch) {
   queue[id] = { patch: { ...queue[id]?.patch, ...patch }, revision };
   write("queue", queue);
   const docs = cachedDocuments();
-  if (docs[id]) { docs[id] = { ...docs[id], ...patch, updated_at: new Date().toISOString() }; write("docs", docs); }
+  if (docs[id]) { docs[id] = { ...docs[id], ...patch, updated_at: new Date().toISOString() } as ScrapDocument; write("docs", docs); }
 }
 export function acknowledgeSave(id: string, revision: number) {
   const queue = offlineQueue();

@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export type Recorder = { stop: () => Promise<string>; cancel: () => void };
+export type Recorder = { stop: () => Promise<string>; cancel: () => void; levels: (out: Float32Array) => void };
 
 /** Start recording from the mic. stop() uploads and resolves with cleaned-up text. */
 export async function startDictation(): Promise<Recorder> {
@@ -11,9 +11,27 @@ export async function startDictation(): Promise<Recorder> {
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   rec.start();
   const done = new Promise<void>((r) => (rec.onstop = () => r()));
-  const end = () => stream.getTracks().forEach((t) => t.stop());
+  const ac = new AudioContext();
+  const analyser = ac.createAnalyser();
+  analyser.fftSize = 256;
+  analyser.smoothingTimeConstant = 0.75;
+  ac.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Uint8Array(analyser.fftSize);
+  let hist: number[] = [];
+  const end = () => { stream.getTracks().forEach((t) => t.stop()); void ac.close().catch(() => {}); };
+  /** Fills `out` with a scrolling loudness history (0–1), newest on the right. */
+  const levels = (out: Float32Array) => {
+    analyser.getByteTimeDomainData(buf);
+    let sum = 0;
+    for (const v of buf) { const x = (v - 128) / 128; sum += x * x; }
+    hist.push(Math.min(1, Math.sqrt(sum / buf.length) * 4.5));
+    if (hist.length > out.length) hist = hist.slice(-out.length);
+    out.fill(0);
+    out.set(hist, out.length - hist.length);
+  };
 
   return {
+    levels,
     cancel: () => { rec.stop(); end(); },
     stop: async () => {
       rec.stop();

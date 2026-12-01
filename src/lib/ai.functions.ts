@@ -4,6 +4,7 @@ import { z } from "zod";
 const CompleteInput = z.object({
   before: z.string().max(4000),
   kind: z.enum(["note", "page"]),
+  context: z.string().max(3000).optional(),
 });
 
 /**
@@ -29,10 +30,12 @@ export const completeText = createServerFn({ method: "POST" })
           "(at most 12 words) that naturally continue the text, correcting obvious typos in " +
           "the flow. No quotes, no explanation, no repeating what was written. If no sensible " +
           "continuation exists, reply with an empty string.",
+        maxOutputTokens: 40,
         prompt:
           (data.kind === "note" ? "A short note.\n\n" : "A long-form document.\n\n") +
+          (data.context ? `Background the writer pinned (use it for accurate, specific wording):\n${data.context}\n\n` : "") +
           "Continue this text:\n\n" +
-          data.before.slice(-1500),
+          data.before.slice(-1200),
       });
       const suggestion = text.replace(/^["'\s]+|["']+$/g, "").slice(0, 120);
       return { suggestion: suggestion.includes("\n") ? suggestion.split("\n")[0]! : suggestion };
@@ -157,5 +160,27 @@ export const writeForDoc = createServerFn({ method: "POST" })
       return { markdown: text.trim() };
     } catch (e) {
       return { markdown: "", error: aiError(e) };
+    }
+  });
+
+const ContextInput = z.object({ topics: z.string().min(1).max(500), title: z.string().max(300), text: z.string().max(8000) });
+
+/** "Gemini Context": a compact research brief on the pinned topics, used to sharpen autocomplete and Ask Gemini. */
+export const researchContext = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => ContextInput.parse(input))
+  .handler(async ({ data }) => {
+    const key = process.env['LOVABLE_API_KEY'];
+    if (!key) return { brief: "", error: "AI is not configured." };
+    const { createLovableAiGatewayProvider, GEMINI_MODEL } = await import("./ai-gateway.server");
+    const { generateText } = await import("ai");
+    try {
+      const { text } = await generateText({
+        model: createLovableAiGatewayProvider(key)(GEMINI_MODEL),
+        system: "You prepare a dense background brief for a writer. Plain text, no markdown headings. Max 180 words: what the document is about, key facts, names, dates, terminology and likely next points on the given topics.",
+        prompt: `Topics: ${data.topics}\n\nDocument "${data.title || "Untitled"}":\n${data.text.slice(-6000)}`,
+      });
+      return { brief: text.trim().slice(0, 2400) };
+    } catch (e) {
+      return { brief: "", error: aiError(e) };
     }
   });

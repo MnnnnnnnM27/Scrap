@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { FileUp, Loader2, Mic, Square, X } from "lucide-react";
+import { FileUp, Loader2, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { activeEditor } from "@/lib/active-editor";
@@ -14,6 +14,27 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/use-auth";
 import { Button } from "@/components/ui/button";
 import { setOfflineAccount } from "@/lib/offline-store";
+import { Spotlight } from "@/components/scrap/Spotlight";
+
+function Waveform({ rec }: { rec: Recorder | null }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!rec) return;
+    const data = new Float32Array(28);
+    let raf = 0, frame = 0;
+    const tick = () => {
+      if (frame++ % 3 === 0) {
+        rec.levels(data);
+        const bars = ref.current?.children;
+        if (bars) for (let i = 0; i < bars.length; i++) (bars[i] as HTMLElement).style.height = `${3 + (data[i] ?? 0) * 19}px`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [rec]);
+  return <div ref={ref} className="dictation-wave text-foreground" aria-hidden>{Array.from({ length: 28 }, (_, i) => <span key={i} />)}</div>;
+}
 
 /** App-wide: file drop overlay, keyboard shortcuts, dictation and offline sync. */
 export function GlobalLayer() {
@@ -26,6 +47,8 @@ export function GlobalLayer() {
   const depth = useRef(0);
   const [voice, setVoice] = useState<"idle" | "rec" | "work">("idle");
   const rec = useRef<Recorder | null>(null);
+  const [live, setLive] = useState<Recorder | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
   const [online, setOnline] = useState(true);
   const { user } = useAuth();
   useEffect(() => { setOfflineAccount(user?.id ?? null); }, [user?.id]);
@@ -108,6 +131,7 @@ export function GlobalLayer() {
     try {
       if (!navigator.onLine) return void toast.error("Connect to the internet to dictate.");
       rec.current = await startDictation();
+      setLive(rec.current);
       setVoice("rec");
     } catch {
       toast.error("Microphone access was blocked.");
@@ -122,6 +146,12 @@ export function GlobalLayer() {
     return () => window.removeEventListener("scrap:voice", h);
   }, [signedInArea]);
   useEffect(() => () => { rec.current?.cancel(); rec.current = null; }, [user?.id]);
+
+  useEffect(() => {
+    const h = () => setFindOpen(true);
+    window.addEventListener("scrap:quickfind", h);
+    return () => window.removeEventListener("scrap:quickfind", h);
+  }, []);
 
   // ---- shortcuts ----
   useEffect(() => {
@@ -142,9 +172,7 @@ export function GlobalLayer() {
           void navigate({ to: kind === "note" ? "/note/$id" : "/page/$id", params: { id: d.id } });
         } catch { toast.error("Couldn't create that."); }
       } else if (action === "search") {
-        const input = document.querySelector<HTMLInputElement>('input[type="search"]');
-        if (input) input.focus();
-        else { await navigate({ to: "/" }); setTimeout(() => document.querySelector<HTMLInputElement>('input[type="search"]')?.focus(), 150); }
+        setFindOpen((o) => !o);
       } else if (action === "home") void navigate({ to: "/" });
       else if (action === "research") void navigate({ to: "/research" });
       else if (action === "split") {
@@ -189,8 +217,7 @@ export function GlobalLayer() {
       )}
       {voice !== "idle" && (
         <div className="no-print glass animate-pill-in fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full py-1.5 pr-1.5 pl-4">
-          {voice === "rec" ? <Mic className="h-4 w-4 animate-pulse text-destructive" /> : <Loader2 className="h-4 w-4 animate-spin text-brand" />}
-          <span className="text-[13px]">{voice === "rec" ? "Listening…" : "Cleaning up…"}</span>
+          {voice === "rec" ? <><span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-destructive" aria-hidden /><Waveform rec={live} /><span className="sr-only">Listening</span></> : <><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /><span className="text-[13px] text-muted-foreground">Transcribing…</span></>}
           {voice === "rec" && (
             <>
               <Button type="button" size="icon" aria-label="Stop and insert" onClick={() => void toggleVoice()} className="h-8 w-8 rounded-full bg-brand text-brand-foreground">
@@ -203,6 +230,7 @@ export function GlobalLayer() {
           )}
         </div>
       )}
+      {signedInArea && <Spotlight open={findOpen} onOpenChange={setFindOpen} />}
       {!online && (
         <div className={cn("no-print glass fixed bottom-6 right-6 z-40 rounded-full px-3.5 py-1.5 text-[12px] text-muted-foreground")}>
           Offline — saving on this device

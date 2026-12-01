@@ -2,7 +2,7 @@ import type { BookMetadata } from "./scrap-types";
 import { EMPTY_BOOK } from "./scrap-types";
 export function bookMetadata(value: unknown): BookMetadata {
   const v = value && typeof value === "object" ? value as Record<string, unknown> : {};
-  return { author: typeof v.author === "string" ? v.author : "", subtitle: typeof v.subtitle === "string" ? v.subtitle : "", front_cover: typeof v.front_cover === "string" ? v.front_cover : "", back_cover: typeof v.back_cover === "string" ? v.back_cover : "", blurb: typeof v.blurb === "string" ? v.blurb : "", word_target: typeof v.word_target === "number" && v.word_target > 0 ? Math.round(v.word_target) : EMPTY_BOOK.word_target };
+  return { author: typeof v["author"] === "string" ? v["author"] : "", subtitle: typeof v["subtitle"] === "string" ? v["subtitle"] : "", front_cover: typeof v["front_cover"] === "string" ? v["front_cover"] : "", back_cover: typeof v["back_cover"] === "string" ? v["back_cover"] : "", blurb: typeof v["blurb"] === "string" ? v["blurb"] : "", word_target: typeof v["word_target"] === "number" && v["word_target"] > 0 ? Math.round(v["word_target"]) : EMPTY_BOOK.word_target };
 }
 /** Keep document nodes intact; long blocks continue onto another sheet. */
 export function paginateBook(html: string, capacity = 280): string[] {
