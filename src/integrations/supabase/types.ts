@@ -20,6 +20,7 @@ export type Database = {
           joined_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           document_id: string
           joined_at?: string
@@ -44,7 +45,7 @@ export type Database = {
         Row: {
           book: Json | null
           collab_token: string | null
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           deleted_at: string | null
           editing_seconds: number
@@ -56,10 +57,11 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           book?: Json | null
           collab_token?: string | null
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           deleted_at?: string | null
           editing_seconds?: number
@@ -74,7 +76,7 @@ export type Database = {
         Update: {
           book?: Json | null
           collab_token?: string | null
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           deleted_at?: string | null
           editing_seconds?: number
@@ -106,6 +108,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -126,12 +129,41 @@ export type Database = {
         }
         Relationships: []
       }
+      presentations: {
+        Row: {
+          content: NonNullable<Json>
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
           display_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -153,6 +185,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_id: string
@@ -203,6 +236,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           accent_theme?: string
           canvas_width?: string
@@ -281,7 +315,10 @@ export type Database = {
       }
       is_doc_owner: { Args: { _doc: string; _uid: string }; Returns: boolean }
       join_collab: { Args: { _token: string }; Returns: string }
-      purge_expired_trash: { Args: never; Returns: undefined }
+      purge_expired_trash: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

@@ -9,10 +9,14 @@ export function writeGeminiContext(docId: string, ctx: GeminiContext | null) {
   if (ctx) localStorage.setItem(key(docId), JSON.stringify(ctx)); else localStorage.removeItem(key(docId));
   window.dispatchEvent(new CustomEvent("scrap:gemini-context", { detail: docId }));
 }
-/** Parses "Gemini Context: topic, topic". Returns null when the text isn't the command. */
+/** Parses "Context: topics" or "Gemini Context: topics". Returns null for normal questions. */
 export function parseContextCommand(text: string): string | null {
-  const m = /^\s*gemini\s+context\s*:\s*(.*)$/is.exec(text);
+  const m = /^\s*(?:gemini\s+)?context\s*:\s*(.*)$/is.exec(text);
   return m ? (m[1] ?? "").trim() : null;
+}
+/** Matches the request to see the page's current topics and research brief. */
+export function isContextQuery(text: string): boolean {
+  return /^\s*(?:gemini\s+)?context\s*\?\s*$/i.test(text);
 }
 /** Compact text sent alongside autocomplete / chat requests. */
 export function contextPrompt(ctx: GeminiContext | null) {

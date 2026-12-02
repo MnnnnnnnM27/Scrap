@@ -26,19 +26,20 @@ export const completeText = createServerFn({ method: "POST" })
       const { text } = await generateText({
         model: createLovableAiGatewayProvider(key)(GEMINI_MODEL),
         system:
-          "You continue the user's writing inline. Reply with ONLY the next few words " +
-          "(at most 12 words) that naturally continue the text, correcting obvious typos in " +
-          "the flow. No quotes, no explanation, no repeating what was written. If no sensible " +
-          "continuation exists, reply with an empty string.",
-        maxOutputTokens: 40,
+          "You continue the user's writing inline. Reply with ONLY one or two complete sentences " +
+          "of 12–45 words total. NEVER answer with just one word or a short phrase. Complete the " +
+          "current thought and add useful forward motion, with specific, dynamic wording that matches " +
+          "the writer's tone and direction. No quotes, no explanation, no repeating what was written. " +
+          "If no sensible continuation exists, reply with an empty string.",
+        maxOutputTokens: 140,
         prompt:
           (data.kind === "note" ? "A short note.\n\n" : "A long-form document.\n\n") +
           (data.context ? `Background the writer pinned (use it for accurate, specific wording):\n${data.context}\n\n` : "") +
           "Continue this text:\n\n" +
           data.before.slice(-1200),
       });
-      const suggestion = text.replace(/^["'\s]+|["']+$/g, "").slice(0, 120);
-      return { suggestion: suggestion.includes("\n") ? suggestion.split("\n")[0]! : suggestion };
+      const suggestion = text.replace(/^["'\s]+|["']+$/g, "").slice(0, 600);
+      return { suggestion };
     } catch (error) {
       console.error("autocomplete error", error);
       return { suggestion: "" };
@@ -182,5 +183,33 @@ export const researchContext = createServerFn({ method: "POST" })
       return { brief: text.trim().slice(0, 2400) };
     } catch (e) {
       return { brief: "", error: aiError(e) };
+    }
+  });
+
+const PageContextInput = z.object({ title: z.string().max(300), text: z.string().max(12000) });
+
+/** Infers useful topics and a short brief from the open page for the "Context?" chat command. */
+export const inferPageContext = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => PageContextInput.parse(input))
+  .handler(async ({ data }) => {
+    const key = process.env['LOVABLE_API_KEY'];
+    if (!key) return { topics: "", brief: "", error: "AI is not configured." };
+    const { createLovableAiGatewayProvider, GEMINI_MODEL } = await import("./ai-gateway.server");
+    const { generateText } = await import("ai");
+    try {
+      const { text } = await generateText({
+        model: createLovableAiGatewayProvider(key)(GEMINI_MODEL),
+        system:
+          "Read the writer's page. Output exactly two sections: first 'TOPICS: ' followed by " +
+          "3–7 concise comma-separated subjects found in the page, then a new line and 'BRIEF: ' " +
+          "followed by at most 100 words of useful background and research on those subjects. " +
+          "No other headings or preamble.",
+        prompt: `Page "${data.title || "Untitled"}":\n${data.text.slice(-10000) || "(empty page)"}`,
+      });
+      const topics = /TOPICS:\s*(.*)/i.exec(text)?.[1]?.trim() ?? "Page topics";
+      const brief = text.split(/BRIEF:\s*/i)[1]?.trim() ?? text.trim();
+      return { topics: topics.slice(0, 500), brief: brief.slice(0, 1800) };
+    } catch (e) {
+      return { topics: "", brief: "", error: aiError(e) };
     }
   });

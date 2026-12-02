@@ -31,7 +31,7 @@ function CompanionEditor({ doc }: { doc: ScrapDocument }) {
   const { settings } = useSettings();
   const qc = useQueryClient();
   const [title, setTitle] = useState(doc.title);
-  const pending = useRef<{ title?: string; content?: Json; plain_text?: string }>({});
+  const pending = useRef<{ title?: string; content?: NonNullable<Json>; plain_text?: string }>({});
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flush = () => { clearTimeout(timer.current); const patch = pending.current; pending.current = {}; if (Object.keys(patch).length) void syncOfflineSaves().then(() => qc.invalidateQueries({ queryKey: ["documents"] })).catch(() => toast.error("Couldn't sync this page.")); };
   const flushRef = useRef(flush); flushRef.current = flush;
@@ -39,7 +39,7 @@ function CompanionEditor({ doc }: { doc: ScrapDocument }) {
   const editor = useEditor({ extensions: buildExtensions(doc.kind), content: doc.content as object, immediatelyRender: false,
     editorProps: { attributes: { spellcheck: String(settings.spellcheck), "aria-label": "Companion text" } },
     onFocus: ({ editor: focused }) => { activeEditor.current = focused; },
-    onUpdate: ({ editor: changed }) => queue({ content: changed.getJSON() as Json, plain_text: changed.getText() }),
+    onUpdate: ({ editor: changed }) => queue({ content: changed.getJSON() as NonNullable<Json>, plain_text: changed.getText() }),
   });
   useEffect(() => () => { flushRef.current(); if (activeEditor.current === editor) activeEditor.current = null; }, [editor]);
   useEffect(() => { editor?.view.dom.setAttribute("spellcheck", String(settings.spellcheck)); }, [editor, settings.spellcheck]);

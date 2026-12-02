@@ -4,7 +4,7 @@ import { ArrowUp, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { saveChat } from "@/lib/chat-history";
-import { parseContextCommand } from "@/lib/gemini-context";
+import { isContextQuery, parseContextCommand } from "@/lib/gemini-context";
 
 function friendlyError(e: Error) {
   const m = e.message.toLowerCase();
@@ -20,8 +20,10 @@ export function AskPill({
   onClose,
   onTool,
   onContext,
+  onContextQuery,
 }: {
   onContext?: (topics: string) => Promise<string>;
+  onContextQuery?: () => Promise<string>;
   getBody: () => Record<string, unknown>;
   kind: string;
   onClose: () => void;
@@ -35,7 +37,7 @@ export function AskPill({
     () => new DefaultChatTransport({ api: "/api/chat", body: () => bodyRef.current() }),
     [],
   );
-  const { messages, sendMessage, status, error, addToolOutput } = useChat({
+  const { messages, setMessages, sendMessage, status, error, addToolOutput } = useChat({
     transport,
     onToolCall: ({ toolCall }) => {
       const out = toolRef.current?.(toolCall.toolName, (toolCall.input ?? {}) as Record<string, unknown>) ?? "unavailable";
@@ -64,6 +66,17 @@ export function AskPill({
   const [note, setNote] = useState("");
   const send = (text: string) => {
     if (!text.trim() || busy) return;
+    if (isContextQuery(text) && onContextQuery) {
+      setInput("");
+      setNote("Reading this page…");
+      void onContextQuery()
+        .then((answer) => {
+          setMessages((current) => [...current, { id: crypto.randomUUID(), role: "assistant", parts: [{ type: "text", text: answer }] }]);
+          setNote("");
+        })
+        .catch(() => setNote("Couldn't read this page. Try again."));
+      return;
+    }
     const topics = parseContextCommand(text);
     if (topics !== null && onContext) {
       setInput("");
@@ -122,7 +135,7 @@ export function AskPill({
           aria-label={`Ask Gemini about this ${kind}`}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={expanded ? "Follow up…" : `Ask about this ${kind}…`}
+          placeholder={expanded ? "Follow up…" : `Ask about this ${kind}, or try Context?`}
           className="min-w-0 flex-1 bg-transparent py-1.5 text-[14px] outline-none placeholder:text-muted-foreground"
         />
         {input.trim() ? (

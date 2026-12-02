@@ -25,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { completeText, researchContext } from "@/lib/ai.functions";
+import { completeText, inferPageContext, researchContext } from "@/lib/ai.functions";
 import { contextPrompt, readGeminiContext, writeGeminiContext } from "@/lib/gemini-context";
 import {
   getDocument,
@@ -73,6 +73,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
     return () => window.removeEventListener("scrap:gemini-context", load);
   }, [doc.id]);
   const research = useServerFn(researchContext);
+  const inferContext = useServerFn(inferPageContext);
   const [split, setSplit] = useState(false);
   useEffect(() => { const toggle = () => setSplit(value => !value); window.addEventListener("scrap:split", toggle); return () => window.removeEventListener("scrap:split", toggle); }, []);
   const [slash, setSlash] = useState<SlashState | null>(null);
@@ -102,14 +103,12 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
         setTimeout(() => setTasks((t) => t.filter((x) => x.id !== id)), 350);
       });
   };
-  const [counts, setCounts] = useState({ words: 0, chars: 0 });
   const [zen, setZen] = useState(false);
-  const [statsOpen, setStatsOpen] = useState(false);
   useEffect(() => { const t = () => setZen(v => { toast(v ? "Zen focus off" : "Zen focus on", { duration: 1200 }); return !v; }); window.addEventListener("scrap:zen", t); return () => window.removeEventListener("scrap:zen", t); }, []);
   const remoteApplying = useRef(false);
   const broadcastRef = useRef<((json: unknown) => void) | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const pending = useRef<{ title?: string; content?: Json; plain_text?: string }>({});
+  const pending = useRef<{ title?: string; content?: NonNullable<Json>; plain_text?: string }>({});
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const aiTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ghostRef = useRef("");
@@ -186,10 +185,9 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
     onFocus: ({ editor: e }) => { activeEditor.current = e; },
     onUpdate: ({ editor: e }) => {
       if (!remoteApplying.current) broadcastRef.current?.(e.getJSON());
-      queue({ content: e.getJSON() as Json, plain_text: e.getText() });
+      queue({ content: e.getJSON() as NonNullable<Json>, plain_text: e.getText() });
       track(e);
       const text = e.getText();
-      setCounts({ words: text.trim() ? text.trim().split(/\s+/).length : 0, chars: text.length });
       setGhost("");
       clearTimeout(aiTimer.current);
       if (!suggestRef.current) return;
@@ -294,12 +292,6 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
-  useEffect(() => {
-    if (!editor) return;
-    const text = editor.getText();
-    setCounts({ words: text.trim() ? text.trim().split(/\s+/).length : 0, chars: text.length });
-  }, [editor]);
-
   useEffect(() => () => { clearTimeout(aiTimer.current); flush(); }, [flush]);
   useEffect(() => {
     const h = () => flush();
@@ -421,31 +413,6 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
       </main>
       {split && <SplitPane primaryId={doc.id} onClose={() => setSplit(false)} />}
 
-      {settings.show_word_count && (
-        <div className="no-print fixed right-4 bottom-4 z-20 flex flex-col items-end gap-2">
-          {statsOpen && (
-            <div className="glass animate-in fade-in slide-in-from-bottom-1 w-48 rounded-2xl border border-border p-3 text-[12px] shadow-lg">
-              {[
-                ["Words", counts.words],
-                ["Characters", counts.chars],
-                ["Reading time", `${Math.max(1, Math.round(counts.words / 238))} min`],
-                ["Speaking time", `${Math.max(1, Math.round(counts.words / 140))} min`],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between py-0.5"><span className="text-muted-foreground">{k}</span><span className="tabular-nums">{v}</span></div>
-              ))}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => setStatsOpen(v => !v)}
-            aria-label="Document stats"
-            className="glass rounded-full border border-border px-3 py-1 text-[11px] tabular-nums text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {counts.words} words · {Math.max(1, Math.round(counts.words / 238))} min
-          </button>
-        </div>
-      )}
-
       {editor && slash && (
         <SlashMenu
           editor={editor}
@@ -488,6 +455,12 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
           kind={kind}
           onClose={() => setAskOpen(false)}
           getBody={() => ({ documentTitle: title, documentText: editor?.getText() ?? "", geminiContext: ctxRef.current })}
+          onContextQuery={async () => {
+            const res = await inferContext({ data: { title, text: editor?.getText().slice(-12000) ?? "" } });
+            if (res.error) throw new Error(res.error);
+            writeGeminiContext(doc.id, { topics: res.topics, brief: res.brief });
+            return `Topics: ${res.topics}\n\n${res.brief}`;
+          }}
           onContext={async (topics) => {
             if (!topics || /^(off|clear|none)$/i.test(topics)) { writeGeminiContext(doc.id, null); return "Context cleared."; }
             const res = await research({ data: { topics, title, text: editor?.getText().slice(-8000) ?? "" } });
