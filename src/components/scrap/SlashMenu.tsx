@@ -1,8 +1,10 @@
+import { Button } from "@/components/ui/button";
+import { motion, useReducedMotion } from "motion/react";
 import { printDocument } from "@/lib/print-doc";
 import type { Editor } from "@tiptap/react";
 import {
   BarChart3, CheckSquare, Heading1, Heading2, Heading3, ImageIcon, List, ListOrdered,
-  Minus, Printer, Quote, Sparkles, Table, Wand2,
+  Minus, Printer, Quote, Sparkles, Table, Wand2, FileText, Code, ChevronRight, Info,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -20,6 +22,7 @@ export type StartTask = (label: string, job: () => Promise<TaskResult>, kind?: T
 export type SlashState = { query: string; from: number; to: number; top: number; left: number };
 
 type Item = {
+  group?: string;
   key: string;
   label: string;
   hint: string;
@@ -28,7 +31,7 @@ type Item = {
   run?: (e: Editor) => void;
 };
 
-function items(kind: DocKind, onAsk: () => void, onImage: () => void): Item[] {
+function items(kind: DocKind, onAsk: () => void, onImage: () => void, onPage?: () => void): Item[] {
   const list: Item[] = [
     { key: "h1", label: "Heading 1", hint: "Big title", icon: Heading1, run: (e) => e.chain().focus().setHeading({ level: 1 }).run() },
     { key: "h2", label: "Heading 2", hint: "Section", icon: Heading2, run: (e) => e.chain().focus().setHeading({ level: 2 }).run() },
@@ -40,6 +43,10 @@ function items(kind: DocKind, onAsk: () => void, onImage: () => void): Item[] {
   );
   if (kind === "note") list.push({ key: "check", label: "Checklist", hint: "To-dos", icon: CheckSquare, run: (e) => e.chain().focus().toggleTaskList().run() });
   list.push(
+    ...(kind === "page" ? [{ key: "page", label: "Sub-page", hint: "Page inside this page", icon: FileText, run: () => onPage?.(), group: "Pages" }] : []),
+    { key: "callout", label: "Callout", hint: "Something worth noticing", icon: Info, run: (e) => { e.chain().focus().insertContent({ type: "callout", content: [{ type: "paragraph" }] }).run(); } },
+    { key: "toggle", label: "Toggle", hint: "Collapsible section", icon: ChevronRight, run: (e) => { e.chain().focus().setDetails().run(); } },
+    { key: "code", label: "Code", hint: "Code block", icon: Code, run: (e) => { e.chain().focus().toggleCodeBlock().run(); } },
     { key: "quote", label: "Quote", hint: "Pull quote", icon: Quote, run: (e) => e.chain().focus().toggleBlockquote().run() },
     { key: "divider", label: "Divider", hint: "Line break", icon: Minus, run: (e) => e.chain().focus().setHorizontalRule().run() },
     { key: "table", label: "Table", hint: "3 × 3 grid", icon: Table, run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
@@ -54,8 +61,9 @@ function items(kind: DocKind, onAsk: () => void, onImage: () => void): Item[] {
 }
 
 export function SlashMenu({
-  editor, kind, state, onClose, onAsk, keyRef, startTask,
+  editor, kind, state, onClose, onAsk, keyRef, startTask, onPage,
 }: {
+  onPage?: () => void;
   startTask: StartTask;
   editor: Editor;
   kind: DocKind;
@@ -64,6 +72,7 @@ export function SlashMenu({
   onAsk: () => void;
   keyRef: React.MutableRefObject<((e: KeyboardEvent) => boolean) | null>;
 }) {
+  const reduced = useReducedMotion();
   const fileRef = useRef<HTMLInputElement>(null);
   const [active, setActive] = useState(0);
   const [aiItem, setAiItem] = useState<Item | null>(null);
@@ -74,7 +83,7 @@ export function SlashMenu({
   const image = useServerFn(generateImage);
   const write = useServerFn(writeForDoc);
 
-  const all = items(kind, onAsk, () => fileRef.current?.click());
+  const all = items(kind, onAsk, () => fileRef.current?.click(), onPage);
   const q = state.query.toLowerCase();
   const shown = all.filter((i) => i.label.toLowerCase().includes(q) || i.key.includes(q));
 
@@ -132,9 +141,12 @@ export function SlashMenu({
   useEffect(() => () => { keyRef.current = null; }, [keyRef]);
 
   return (
-    <div
-      className="animate-pill-in no-print fixed z-50 w-64 overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lift"
-      style={{ top: state.top + 24, left: state.left }}
+    <motion.div
+      role="dialog" aria-label="Slash commands"
+      initial={{ opacity: 0, scale: .95, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+      className=" no-print fixed z-50 glass w-72 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl text-popover-foreground"
+      style={{ top: Math.max(76, Math.min(state.top + 26, window.innerHeight - 340)), left: Math.max(12, Math.min(state.left, window.innerWidth - 300)) }}
       onMouseDown={(e) => { if (!aiItem) e.preventDefault(); }}
     >
       <input
@@ -160,7 +172,7 @@ export function SlashMenu({
             placeholder={aiItem.ai}
             className="w-full rounded-xl bg-muted px-3 py-2 text-sm outline-none"
           />
-          <p className="px-1.5 pt-1.5 text-[11px] text-muted-foreground">Enter to start · keep writing while it works</p>
+          <p className="px-1.5 pt-1.5 text-[11px] text-muted-foreground"></p>
         </form>
       ) : shown.length === 0 ? (
         <p className="p-3 text-sm text-muted-foreground">No matches</p>
@@ -168,13 +180,14 @@ export function SlashMenu({
         <ul className="max-h-72 overflow-y-auto p-1.5" role="listbox">
           {shown.map((it, i) => (
             <li key={it.key}>
-              <button
+              {(i === 0 || (it.ai ? "Gemini" : it.group ?? "Blocks") !== (shown[i - 1]?.ai ? "Gemini" : shown[i - 1]?.group ?? "Blocks")) && <p className="px-2.5 pt-3 pb-1 text-[10px] font-medium text-muted-foreground">{it.ai ? "Gemini" : it.group ?? "Blocks"}</p>}
+              <Button variant="ghost"
                 type="button"
                 role="option"
                 aria-selected={i === active}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(it)}
-                className={cn("flex w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left", i === active && "bg-accent")}
+                className={cn("h-auto flex w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left", i === active && "bg-accent")}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-brand">
                   <it.icon className="h-4 w-4" />
@@ -183,11 +196,11 @@ export function SlashMenu({
                   <span className="block text-sm">{it.label}</span>
                   <span className="block text-[11px] text-muted-foreground">{it.hint}</span>
                 </span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </motion.div>
   );
 }

@@ -1,3 +1,5 @@
+import { DynamicToolbar } from "./DynamicToolbar";
+import { useToolbarMode } from "@/lib/toolbar-mode";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import {
@@ -73,7 +75,14 @@ function Row({
   );
 }
 
-export function Toolbar({ editor, kind }: { editor: Editor; kind: DocKind }) {
+export function Toolbar({ editor, kind, slashMenu, onAsk, zen }: { editor: Editor; kind: DocKind; slashMenu?: ReactNode; onAsk?: () => void; zen?: boolean }) {
+  const mode = useToolbarMode();
+  if (!editor.isEditable) return null;
+  if (mode === "dynamic") return <DynamicToolbar editor={editor} kind={kind} slashMenu={slashMenu} {...(onAsk ? { onAsk } : {})} {...(zen !== undefined ? { zen } : {})} />;
+  return <>{slashMenu}<DockedToolbar editor={editor} kind={kind} /></>;
+}
+
+function DockedToolbar({ editor, kind }: { editor: Editor; kind: DocKind }) {
   const { settings } = useSettings();
   const s = useEditorState({
     editor,

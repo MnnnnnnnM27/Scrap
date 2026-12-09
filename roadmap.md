@@ -22,3 +22,10 @@
 - [ ] Restore dynamic sentence-length Tab completions.
 - [ ] Support `Context:` and `Gemini Context:` plus a `Context?` summary in Ask Gemini; test parsing.
 - [ ] Verify v5 signed-in desktop/mobile flows.
+
+# v6 — Dynamic Workspace
+- [ ] Unified Classic/Sidebar workspace navigation and v6 Settings.
+- [ ] Dynamic selection/block toolbar that becomes slash menu; inline whitespace slash triggers.
+- [ ] Nested pages, breadcrumbs, inline page links, richer slash blocks and drag handles.
+- [ ] Shared pages with owner-managed editor/viewer permissions, presence, comments, icons and covers.
+- [ ] Spring motion, reduced-motion support, focused tests and signed-in desktop/mobile verification.

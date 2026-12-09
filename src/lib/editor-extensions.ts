@@ -1,3 +1,5 @@
+import { Callout, PageLink } from "./workspace-nodes";
+import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { FontFamily, FontSize, TextStyle } from "@tiptap/extension-text-style";
@@ -8,12 +10,14 @@ import Image from "@tiptap/extension-image";
 import { Focus } from "@tiptap/extensions";
 import type { DocKind } from "./scrap-types";
 
-export function buildExtensions(kind: DocKind, placeholder = true) {
+export function buildExtensions(kind: DocKind, placeholder = true, collaborative = false) {
   const base = [
     StarterKit.configure({
       heading: { levels: kind === "note" ? [1, 2] : [1, 2, 3, 4, 5, 6] },
-      link: false,
+      link: { openOnClick: false },
+      undoRedo: collaborative ? false : {},
     }),
+    Callout, PageLink, Details.configure({ persist: true }), DetailsSummary, DetailsContent,
     TaskList,
     TaskItem.configure({ nested: true }),
     TextStyle,

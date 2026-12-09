@@ -52,6 +52,8 @@
     "@tanstack/react-router": "1.170.41",
     "@tanstack/react-start": "1.168.60",
     "@tanstack/router-plugin": "1.168.42",
+    "@tiptap/extension-collaboration": "3.31.3",
+    "@tiptap/extension-details": "3.31.3",
     "@tiptap/extension-font-family": "^3.31.3",
     "@tiptap/extension-heading": "^3.31.3",
     "@tiptap/extension-image": "3.31.3",
@@ -76,6 +78,7 @@
     "jspdf": "^4.2.1",
     "lucide-react": "^0.575.0",
     "mammoth": "^1.13.0",
+    "motion": "^15.0.1",
     "pdfjs-dist": "^6.5.438",
     "pptxgenjs": "^4.0.1",
     "react": "^19.2.0",
@@ -91,6 +94,9 @@
     "vaul": "^1.1.2",
     "vite-plugin-pwa": "^2.0.0",
     "vite-tsconfig-paths": "^6.0.2",
+    "y-prosemirror": "^1.3.7",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33",
     "zod": "^4.6.5"
   },
   "devDependencies": {

@@ -10,6 +10,10 @@ export type ScrapDocument = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  parent_id?: string | null;
+  icon?: string;
+  cover?: string;
+  y_state?: string | null;
   folder_id?: string | null;
   collab_token?: string | null;
   book?: BookMetadata | null;
