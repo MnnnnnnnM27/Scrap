@@ -5,14 +5,14 @@ const KEY = "scrap.home-style";
 const EVENT = "scrap:home-style";
 
 export function parseHomeStyle(value: string | null): HomeStyle {
-  return value === "v4.2" ? "v4.2" : "v4.3";
+  return value === "v4.3" || value === "sidebar" ? "v4.3" : "v4.2";
 }
 
 function read(): HomeStyle {
   try {
     return parseHomeStyle(localStorage.getItem(KEY));
   } catch {
-    return "v4.3";
+    return "v4.2";
   }
 }
 
@@ -31,5 +31,5 @@ export function setHomeStyle(style: HomeStyle) {
 }
 
 export function useHomeStyle() {
-  return useSyncExternalStore(subscribe, read, () => "v4.3" as HomeStyle);
+  return useSyncExternalStore(subscribe, read, () => "v4.2" as HomeStyle);
 }

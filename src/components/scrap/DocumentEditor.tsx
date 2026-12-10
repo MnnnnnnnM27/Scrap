@@ -1,9 +1,9 @@
 import { printDocument } from "@/lib/print-doc";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { BarChart3, Columns2, Mic, Download, Link2, Sparkles, Table, Trash2, Wand2, X } from "lucide-react";
+import { BarChart3, Columns2, Mic, Download, Link2, Sparkles, Table, Trash2, Users, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SplitPane } from "./SplitPane";
 import { activeEditor } from "@/lib/active-editor";
@@ -42,6 +42,16 @@ import { useSettings } from "@/lib/settings";
 import { CANVAS_WIDTHS, type DocKind, type ScrapDocument } from "@/lib/scrap-types";
 import { cn } from "@/lib/utils";
 import type { Json } from "@/integrations/supabase/types";
+import { DynamicToolbar } from "./DynamicToolbar";
+import { CollaborationPanel } from "./CollaborationPanel";
+import { PageAppearance } from "./PageAppearance";
+import { matchSlashCommand } from "@/lib/slash-trigger";
+import { useToolbarMode } from "@/lib/toolbar-mode";
+import { preparePage, type PageSession } from "@/lib/collaborative-page";
+import { usePageSync } from "@/lib/use-page-sync";
+import { createSubpage } from "@/lib/workspace";
+import { pageAncestors } from "@/lib/workspace-tree";
+import { listDocuments } from "@/lib/documents";
 
 export function DocumentEditorScreen({ id, kind }: { id: string; kind: DocKind }) {
   const { data, isLoading, error } = useQuery({
@@ -76,6 +86,18 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
   const inferContext = useServerFn(inferPageContext);
   const [split, setSplit] = useState(false);
   useEffect(() => { const toggle = () => setSplit(value => !value); window.addEventListener("scrap:split", toggle); return () => window.removeEventListener("scrap:split", toggle); }, []);
+  const [collaborationOpen, setCollaborationOpen] = useState(false);
+  const [pageSession, setPageSession] = useState<PageSession>();
+  const [sessionError, setSessionError] = useState("");
+  const toolbarMode = useToolbarMode();
+  const { user } = useAuth();
+  const { data: workspaceDocs = [] } = useQuery({ queryKey: ["documents"], queryFn: () => listDocuments(false), enabled: kind === "page" });
+  useEffect(() => {
+    if (kind !== "page") return;
+    let active = true;
+    void preparePage(doc).then(session => { if (active) setPageSession(session); }).catch((error: unknown) => { if (active) setSessionError(error instanceof Error ? error.message : "Couldn't open this page"); });
+    return () => { active = false; };
+  }, [doc, kind]);
   const [slash, setSlash] = useState<SlashState | null>(null);
   const slashKeyRef = useRef<((e: KeyboardEvent) => boolean) | null>(null);
   const [ghost, setGhost] = useState("");
@@ -105,8 +127,6 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
   };
   const [zen, setZen] = useState(false);
   useEffect(() => { const t = () => setZen(v => { toast(v ? "Zen focus off" : "Zen focus on", { duration: 1200 }); return !v; }); window.addEventListener("scrap:zen", t); return () => window.removeEventListener("scrap:zen", t); }, []);
-  const remoteApplying = useRef(false);
-  const broadcastRef = useRef<((json: unknown) => void) | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const pending = useRef<{ title?: string; content?: NonNullable<Json>; plain_text?: string }>({});
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -155,14 +175,16 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
     if (!settingsRef.current.slash_commands || !empty) return setSlash(null);
     const before = $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc");
     const trigger = readShortcuts().slashTrigger;
-    if (!before.startsWith(trigger) || !/^\w*$/.test(before.slice(trigger.length))) return setSlash(null);
+    const match = matchSlashCommand(before, trigger);
+    if (!match) return setSlash(null);
     const c = e.view.coordsAtPos($from.pos);
-    setSlash({ query: before.slice(trigger.length), from: $from.pos - before.length, to: $from.pos, top: c.top, left: c.left });
+    setSlash({ query: match.query, from: $from.pos - match.length, to: $from.pos, top: c.top, left: c.left });
   };
 
   const editor = useEditor({
-    extensions: buildExtensions(kind),
-    content: doc.content as object,
+    extensions: buildExtensions(kind, true, kind === "page" && !!pageSession, pageSession?.ydoc),
+    ...(kind === "page" && pageSession ? {} : { content: doc.content as object }),
+    editable: kind !== "page" || !!pageSession && pageSession.role !== "viewer",
     immediatelyRender: false,
     editorProps: {
       attributes: { class: "outline-none" },
@@ -184,8 +206,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
     onSelectionUpdate: ({ editor: e }) => track(e),
     onFocus: ({ editor: e }) => { activeEditor.current = e; },
     onUpdate: ({ editor: e }) => {
-      if (!remoteApplying.current) broadcastRef.current?.(e.getJSON());
-      queue({ content: e.getJSON() as NonNullable<Json>, plain_text: e.getText() });
+      if (kind !== "page" || !pageSession) queue({ content: e.getJSON() as NonNullable<Json>, plain_text: e.getText() });
       track(e);
       const text = e.getText();
       setGhost("");
@@ -205,9 +226,11 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
         }
       }, ctxRef.current ? 450 : 600);
     },
-  });
+  }, [kind, pageSession]);
 
   editorRef.current = editor;
+  const livePeers = usePageSync(doc.id, pageSession, editor);
+  const canWrite = kind === "note" || pageSession?.role === "owner" || pageSession?.role === "editor";
   useEffect(() => () => { if (activeEditor.current === editor) activeEditor.current = null; }, [editor]);
 
   // spellcheck lives on the editable element itself
@@ -217,62 +240,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
     editor.view.dom.setAttribute("autocorrect", settings.spellcheck ? "on" : "off");
   }, [editor, settings.spellcheck]);
 
-  // ---- live collaboration (pages) ----
-  const { user } = useAuth();
-  const [peers, setPeers] = useState<Peer[]>([]);
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!editor || !user || kind !== "page") return;
-    const channel = supabase.channel(`doc:${doc.id}`, { config: { presence: { key: user.id }, broadcast: { self: false } } });
-    const me = () => ({
-      name: settingsRef.current.username || user.email?.split("@")[0] || "Someone",
-      color: settingsRef.current.collab_color,
-      pos: editor.state.selection.from,
-    });
-    let last = 0;
-    let pendingJson: unknown = null;
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const send = () => {
-      last = Date.now();
-      void channel.send({ type: "broadcast", event: "content", payload: { json: pendingJson } });
-    };
-    broadcastRef.current = (json) => {
-      pendingJson = json;
-      clearTimeout(t);
-      if (Date.now() - last > 200) send();
-      else t = setTimeout(send, 200);
-    };
-    channel
-      .on("broadcast", { event: "content" }, ({ payload }) => {
-        const sel = editor.state.selection.from;
-        remoteApplying.current = true;
-        editor.commands.setContent(payload.json as object, { emitUpdate: false });
-        remoteApplying.current = false;
-        editor.commands.setTextSelection(Math.min(sel, editor.state.doc.content.size - 1));
-        setTick((n) => n + 1);
-      })
-      .on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState<{ name: string; color: string; pos: number }>();
-        setPeers(
-          Object.entries(state)
-            .filter(([k]) => k !== user.id)
-            .flatMap(([k, v]) => { const peer = v[v.length - 1]; return peer ? [{ id: k, ...peer }] : []; }),
-        );
-      })
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") void channel.track(me());
-      });
-    const onSel = () => void channel.track(me());
-    editor.on("selectionUpdate", onSel);
-    return () => {
-      editor.off("selectionUpdate", onSel);
-      broadcastRef.current = null;
-      clearTimeout(t);
-      void supabase.removeChannel(channel);
-    };
-  }, [editor, user, kind, doc.id]);
-
-  const caretFor = (p: Peer) => {
+  const caretFor = (p: { id: string; name: string; color: string; pos: number }) => {
     if (!editor || !canvasRef.current) return null;
     try {
       const c = editor.view.coordsAtPos(Math.min(p.pos, editor.state.doc.content.size - 1));
@@ -329,6 +297,15 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
     }
   };
 
+  const addSubpage = async () => {
+    try {
+      const child = await createSubpage(current());
+      editor?.chain().focus().insertContent({ type: "pageLink", attrs: { pageId: child.id, title: child.title } }).run();
+      await queryClient.invalidateQueries({ queryKey: ["documents"] });
+      toast.success("Sub-page added");
+    } catch { toast.error("Couldn't add a sub-page."); }
+  };
+
   const menu = (
     <>
       <DropdownMenu>
@@ -372,17 +349,22 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
 
   return (
     <div className={cn("min-h-screen", split && "split-layout")}>
-      <div className="no-print"><TopBar kind={kind} onAskGemini={() => setAskOpen((o) => !o)} left={menu} tools={<><Button variant="ghost" size="icon" aria-label="Dictate" title="Dictate" onClick={() => window.dispatchEvent(new Event("scrap:voice"))}><Mic /></Button><Button variant="ghost" size="icon" aria-label="Split view" title="Split view" aria-pressed={split} onClick={() => setSplit(value => !value)}><Columns2 /></Button></>} /></div>
-      {editor && <div className="no-print"><Toolbar editor={editor} kind={kind} /></div>}
+      <div className="no-print"><TopBar kind={kind} onAskGemini={() => setAskOpen((o) => !o)} left={menu} tools={<>{kind === "page" && <Button variant="ghost" size="icon" aria-label="Collaborate" title="Collaborate" onClick={() => setCollaborationOpen(true)}><Users /></Button>}<Button variant="ghost" size="icon" aria-label="Dictate" title="Dictate" disabled={!canWrite} onClick={() => window.dispatchEvent(new Event("scrap:voice"))}><Mic /></Button><Button variant="ghost" size="icon" aria-label="Split view" title="Split view" aria-pressed={split} onClick={() => setSplit(value => !value)}><Columns2 /></Button></>} /></div>
+      {editor && toolbarMode === "docked" && <div className="no-print"><Toolbar editor={editor} kind={kind} /></div>}
+      {editor && toolbarMode === "dynamic" && <DynamicToolbar editor={editor} kind={kind} zen={zen} onAsk={() => setAskOpen(true)} slashMenu={slash ? <SlashMenu editor={editor} kind={kind} state={slash} keyRef={slashKeyRef} onClose={() => setSlash(null)} onAsk={() => { setSlash(null); setAskOpen(true); }} startTask={startTask} onPage={() => void addSubpage()} /> : undefined} />}
       <main
         className={cn(
           "primary-document px-4 pt-24 sm:px-10", settings.typeliner ? "pb-[50vh]" : "pb-32",
           settings.toolbar_side === "left" ? "pl-16 sm:pl-24" : "pr-16 sm:pr-24",
         )}
       >
-        <div ref={canvasRef} data-doc-font={settings.font} className={cn("canvas-surface relative mx-auto min-h-[70vh] rounded-3xl px-6 py-10 sm:px-12", widthClass)}>
+        <div ref={canvasRef} data-doc-font={settings.font} className={cn("canvas-surface relative mx-auto min-h-[70vh] overflow-hidden rounded-3xl px-6 py-10 sm:px-12", widthClass)}>
+          {sessionError && <p className="mb-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">{sessionError}</p>}
+          {kind === "page" && pageAncestors(doc, workspaceDocs).length > 0 && <nav aria-label="Breadcrumbs" className="no-print mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{pageAncestors(doc, workspaceDocs).map(ancestor => <Link key={ancestor.id} to="/page/$id" params={{ id: ancestor.id }} className="hover:text-foreground">{ancestor.icon} {ancestor.title || "Untitled"}</Link>)}</nav>}
+          {kind === "page" && <PageAppearance id={doc.id} icon={doc.icon ?? ""} cover={doc.cover ?? ""} owner={user?.id === doc.user_id} />}
           <input
             value={title}
+            readOnly={!canWrite}
             onChange={(e) => {
               setTitle(e.target.value);
               queue({ title: e.target.value });
@@ -394,7 +376,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
             <EditorContent editor={editor} />
           </div>
           {settings.show_cursors &&
-            peers.map((p) => {
+            livePeers.map((p) => {
               const c = caretFor(p);
               if (!c) return null;
               return (
@@ -413,7 +395,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
       </main>
       {split && <SplitPane primaryId={doc.id} onClose={() => setSplit(false)} />}
 
-      {editor && slash && (
+      {editor && slash && toolbarMode === "docked" && (
         <SlashMenu
           editor={editor}
           kind={kind}
@@ -422,6 +404,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
           onClose={() => setSlash(null)}
           onAsk={() => { setSlash(null); setAskOpen(true); }}
           startTask={startTask}
+          onPage={() => void addSubpage()}
         />
       )}
 
@@ -450,6 +433,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
         </div>
       )}
 
+      {kind === "page" && <CollaborationPanel doc={doc} open={collaborationOpen} onOpenChange={setCollaborationOpen} canWrite={canWrite} />}
       {askOpen && (
         <AskPill
           kind={kind}
@@ -474,8 +458,6 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
     </div>
   );
 }
-
-type Peer = { id: string; name: string; color: string; pos: number };
 
 const TASK_ICONS: Record<TaskKind, typeof Sparkles> = {
   ai: Sparkles,

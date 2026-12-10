@@ -3,10 +3,11 @@ import { DEFAULT_SETTINGS } from "./scrap-types";
 import { parseHomeStyle, setHomeStyle } from "./home-style";
 
 describe("Home style choice", () => {
-  it("retains v4.3 by default and restores either version", () => {
-    expect(DEFAULT_SETTINGS.home_style).toBe("v4.3");
-    expect(parseHomeStyle(null)).toBe("v4.3");
-    expect(parseHomeStyle("invalid")).toBe("v4.3");
+  it("uses Classic by default and restores either named layout", () => {
+    expect(DEFAULT_SETTINGS.home_style).toBe("v4.2");
+    expect(parseHomeStyle(null)).toBe("v4.2");
+    expect(parseHomeStyle("invalid")).toBe("v4.2");
+    expect(parseHomeStyle("sidebar")).toBe("v4.3");
     expect(parseHomeStyle("v4.2")).toBe("v4.2");
     expect(parseHomeStyle("v4.3")).toBe("v4.3");
   });

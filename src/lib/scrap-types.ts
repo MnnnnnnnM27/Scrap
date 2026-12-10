@@ -78,7 +78,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   pages_only: false,
   folder_view: "compact",
   surface_mode: "glass",
-  home_style: "v4.3",
+  home_style: "v4.2",
   username: "",
   collab_color: "#3b82f6",
   show_cursors: true,

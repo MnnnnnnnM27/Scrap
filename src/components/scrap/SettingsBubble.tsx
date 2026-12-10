@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ShortcutSettings } from "./ShortcutSettings";
 import { setPresentationsEnabled, usePresentationsEnabled } from "@/lib/presentation-settings";
+import { setToolbarMode, useToolbarMode } from "@/lib/toolbar-mode";
 
 const ACCENT_SWATCH: Record<AccentTheme, string> = {
   "dark-grey": "oklch(0.34 0.006 265)",
@@ -65,6 +66,7 @@ export function SettingsBubble() {
   const [open, setOpen] = useState(false);
   const { settings, update } = useSettings();
   const presentationsEnabled = usePresentationsEnabled();
+  const toolbarMode = useToolbarMode();
   const set = (patch: Partial<UserSettings>) => update(patch);
 
   return (
@@ -73,7 +75,7 @@ export function SettingsBubble() {
         type="button"
         aria-label="Settings"
         onClick={() => setOpen(true)}
-        className="glass fixed top-5 left-5 z-40 flex h-11 w-11 items-center justify-center rounded-full text-brand transition-transform duration-200 hover:scale-105 active:scale-95"
+        className={cn("glass fixed top-5 left-5 z-40 flex h-11 w-11 items-center justify-center rounded-full text-brand transition-all duration-200 hover:scale-105 active:scale-95", settings.home_style === "v4.3" && "md:left-[16.5rem]")}
       >
         <Settings className="h-[18px] w-[18px]" />
       </button>
@@ -81,7 +83,7 @@ export function SettingsBubble() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-[340px] overflow-y-auto sm:w-[380px]">
           <SheetHeader>
-            <SheetTitle className="flex items-center gap-2 text-[17px]">Settings <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">v5</span></SheetTitle>
+            <SheetTitle className="flex items-center gap-2 text-[17px]">Settings <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">v6</span></SheetTitle>
           </SheetHeader>
 
           <div className="space-y-8 px-4 pb-10">
@@ -155,6 +157,9 @@ export function SettingsBubble() {
             </Group>
 
             <Group title="Editor">
+              <div className="flex rounded-full bg-muted p-1" role="group" aria-label="Toolbar style">
+                {(["dynamic", "docked"] as const).map(mode => <Button key={mode} variant="ghost" aria-pressed={toolbarMode === mode} onClick={() => setToolbarMode(mode)} className={cn("h-10 flex-1 rounded-full capitalize", toolbarMode === mode ? "bg-brand text-brand-foreground hover:bg-brand hover:text-brand-foreground" : "text-muted-foreground")}>{mode}</Button>)}
+              </div>
               <div className="flex rounded-full bg-muted p-1">
                 {(["left", "right"] as ToolbarSide[]).map((sideOpt) => (
                   <button
@@ -218,13 +223,13 @@ export function SettingsBubble() {
                         ? "bg-brand text-brand-foreground hover:bg-brand hover:text-brand-foreground"
                         : "text-muted-foreground")}
                     >
-                      {style === "v4.2" ? <Layers /> : <LayoutList />}
-                      {style}
+                      {style === "v4.2" ? <LayoutList /> : <PanelLeft />}
+                      {style === "v4.2" ? "Classic" : "Sidebar"}
                     </Button>
                   ))}
                 </div>
               </div>
-              <div>
+              {settings.home_style === "v4.2" && <div>
                 <p className="mb-2 text-[15px]">Folder view</p>
                 <div className="flex rounded-full bg-muted p-1" role="group" aria-label="Folder view">
                   {(["sidebar", "compact"] as const).map((layout) => (
@@ -245,7 +250,7 @@ export function SettingsBubble() {
                     </Button>
                   ))}
                 </div>
-              </div>
+              </div>}
               <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
                 <Toggle label="Card previews" checked={settings.card_previews} onChange={(v) => set({ card_previews: v })} />
                 <Toggle label="Pages only" hint="Hides Notes. Home becomes Pages." checked={settings.pages_only} onChange={(v) => set({ pages_only: v })} />

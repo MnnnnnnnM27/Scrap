@@ -14,14 +14,16 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { createDocument, createFolder, deleteFolder, listDocuments, listFolders, moveToFolder, trashDocument, updateFolder } from "@/lib/documents";
 import type { DocKind, ScrapDocument, ScrapFolder } from "@/lib/scrap-types";
 import { cn } from "@/lib/utils";
+import { WorkspaceSidebar } from "@/components/scrap/WorkspaceSidebar";
+import { useAuth } from "@/lib/use-auth";
 
-type View = "all" | "notes" | "pages";
+type View = "all" | "notes" | "pages" | "shared";
 
 export const Route = createFileRoute("/")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { view?: View } => {
     const v = search['view'];
-    return v === "notes" || v === "pages" ? { view: v } : {};
+    return v === "notes" || v === "pages" || v === "shared" ? { view: v } : {};
   },
   head: () => ({
     meta: [
@@ -51,7 +53,8 @@ function Home() {
   const queryClient = useQueryClient();
   const { view: rawView = "all" } = Route.useSearch();
   const { settings: appSettings } = useSettings();
-  const view: View = appSettings.pages_only ? "pages" : rawView;
+  const { user } = useAuth();
+  const view: View = appSettings.pages_only && rawView !== "shared" ? "pages" : rawView;
   const search = "";
   const [foldersOpen, setFoldersOpen] = useState(false);
   const setView = (next: View) =>
@@ -126,9 +129,10 @@ function Home() {
       d.plain_text.toLowerCase().includes(q);
     return {
       notes: documents.filter((d) => d.kind === "note" && match(d)),
-      pages: documents.filter((d) => d.kind === "page" && match(d)),
+      pages: documents.filter((d) => d.kind === "page" && d.user_id === user?.id && !d.parent_id && match(d)),
+      shared: documents.filter((d) => d.kind === "page" && d.user_id !== user?.id && match(d)),
     };
-  }, [documents, search]);
+  }, [documents, search, user?.id]);
   const folderDocs =
     sel === "all"
       ? filtered.pages
@@ -138,6 +142,7 @@ function Home() {
 
   return (
     <div className="min-h-screen pb-28">
+      {!classic && <WorkspaceSidebar documents={documents} active={view === "all" ? "home" : view} onCreate={(kind) => create.mutate(kind)} />}
       <SettingsBubble />
 
       <Link
@@ -148,7 +153,7 @@ function Home() {
         <Sparkle className="h-5 w-5" />
       </Link>
 
-      <div data-home-style={settings.home_style} className={cn("mx-auto px-5 pt-24", classic ? "max-w-5xl sm:px-8" : "max-w-6xl sm:px-12")}>
+      <div data-home-style={settings.home_style} className={cn("mx-auto px-5 pt-24", classic ? "max-w-5xl sm:px-8" : "max-w-6xl sm:px-12 md:ml-64 md:max-w-[calc(100%-16rem)]")}>
         <header className={classic ? "mb-7" : "mb-10"}>
           <h1 className="sr-only">Scrap</h1>
           {view !== "all" && !appSettings.pages_only ? (
@@ -161,8 +166,8 @@ function Home() {
         </header>
 
         <div className={cn("flex flex-wrap items-center gap-3 sm:gap-4", classic ? "mb-7" : "mb-10")}>
-          {!appSettings.pages_only && <ViewSwitcher view={view} onChange={setView} />}
-          {view !== "all" && (
+          {classic && !appSettings.pages_only && <ViewSwitcher view={view === "shared" ? "all" : view} onChange={setView} />}
+          {view !== "all" && view !== "shared" && (
             <Button
               variant="ghost"
               disabled={create.isPending}
@@ -198,7 +203,8 @@ function Home() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : (
           <div className={classic ? "space-y-9" : "space-y-14"}>
-            {view !== "pages" && (
+            {view === "shared" && <Section preview={preview} id="shared" title="Shared with me" icon={<FileText className="h-4 w-4" />} docs={filtered.shared} emptyLabel="No shared pages yet." onDelete={() => {}} />}
+            {view !== "pages" && view !== "shared" && (
               <Section
                 preview={preview}
                 id="notes"
@@ -280,7 +286,7 @@ function Home() {
   );
 }
 
-function ViewSwitcher({ view, onChange }: { view: View; onChange: (v: View) => void }) {
+function ViewSwitcher({ view, onChange }: { view: Exclude<View, "shared">; onChange: (v: View) => void }) {
   const options: { key: Exclude<View, "all">; label: string }[] = [
     { key: "notes", label: "Notes" },
     { key: "pages", label: "Pages" },
