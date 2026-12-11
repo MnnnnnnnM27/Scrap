@@ -1,3 +1,7 @@
+import { BookTools, BookReader } from "./BookTools";
+import { bookMetadata } from "@/lib/books";
+import type { SavePatch } from "@/lib/offline-store";
+import type { BookMetadata } from "@/lib/scrap-types";
 import { printDocument } from "@/lib/print-doc";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -72,6 +76,9 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
   const queryClient = useQueryClient();
   const { settings } = useSettings();
   const [title, setTitle] = useState(doc.title);
+  const [book, setBook] = useState<BookMetadata | null>(() => doc.book ? bookMetadata(doc.book) : null);
+  const [reading, setReading] = useState(false);
+  const [bookHtml, setBookHtml] = useState("");
   const titleRef = useRef(title);
   titleRef.current = title;
   const [askOpen, setAskOpen] = useState(false);
@@ -128,7 +135,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
   const [zen, setZen] = useState(false);
   useEffect(() => { const t = () => setZen(v => { toast(v ? "Zen focus off" : "Zen focus on", { duration: 1200 }); return !v; }); window.addEventListener("scrap:zen", t); return () => window.removeEventListener("scrap:zen", t); }, []);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const pending = useRef<{ title?: string; content?: NonNullable<Json>; plain_text?: string }>({});
+  const pending = useRef<SavePatch>({});
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const aiTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ghostRef = useRef("");
@@ -270,6 +277,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
   const current = (): ScrapDocument => ({
     ...doc,
     title,
+    book,
     content: (editor?.getJSON() ?? doc.content) as ScrapDocument["content"],
   });
 
@@ -350,18 +358,20 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
   return (
     <div className={cn("min-h-screen", split && "split-layout")}>
       <div className="no-print"><TopBar kind={kind} onAskGemini={() => setAskOpen((o) => !o)} left={menu} tools={<>{kind === "page" && <Button variant="ghost" size="icon" aria-label="Collaborate" title="Collaborate" onClick={() => setCollaborationOpen(true)}><Users /></Button>}<Button variant="ghost" size="icon" aria-label="Dictate" title="Dictate" disabled={!canWrite} onClick={() => window.dispatchEvent(new Event("scrap:voice"))}><Mic /></Button><Button variant="ghost" size="icon" aria-label="Split view" title="Split view" aria-pressed={split} onClick={() => setSplit(value => !value)}><Columns2 /></Button></>} /></div>
-      {editor && toolbarMode === "docked" && <div className="no-print"><Toolbar editor={editor} kind={kind} /></div>}
-      {editor && toolbarMode === "dynamic" && <DynamicToolbar editor={editor} kind={kind} zen={zen} onAsk={() => setAskOpen(true)} slashMenu={slash ? <SlashMenu editor={editor} kind={kind} state={slash} keyRef={slashKeyRef} onClose={() => setSlash(null)} onAsk={() => { setSlash(null); setAskOpen(true); }} startTask={startTask} onPage={() => void addSubpage()} /> : undefined} />}
+      {editor && !reading && toolbarMode === "docked" && <div className="no-print"><Toolbar editor={editor} kind={kind} /></div>}
+      {editor && !reading && toolbarMode === "dynamic" && <DynamicToolbar editor={editor} kind={kind} zen={zen} onAsk={() => setAskOpen(true)} slashMenu={slash ? <SlashMenu embedded editor={editor} kind={kind} state={slash} keyRef={slashKeyRef} onClose={() => setSlash(null)} onAsk={() => { setSlash(null); setAskOpen(true); }} startTask={startTask} onPage={() => void addSubpage()} /> : undefined} />}
       <main
         className={cn(
           "primary-document px-4 pt-24 sm:px-10", settings.typeliner ? "pb-[50vh]" : "pb-32",
-          settings.toolbar_side === "left" ? "pl-16 sm:pl-24" : "pr-16 sm:pr-24",
+          toolbarMode === "dynamic" && slash ? "pr-[308px]" : toolbarMode === "dynamic" || settings.toolbar_side === "right" ? "pr-16 sm:pr-24" : "pl-16 sm:pl-24",
         )}
       >
         <div ref={canvasRef} data-doc-font={settings.font} className={cn("canvas-surface relative mx-auto min-h-[70vh] overflow-hidden rounded-3xl px-6 py-10 sm:px-12", widthClass)}>
           {sessionError && <p className="mb-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">{sessionError}</p>}
           {kind === "page" && pageAncestors(doc, workspaceDocs).length > 0 && <nav aria-label="Breadcrumbs" className="no-print mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{pageAncestors(doc, workspaceDocs).map(ancestor => <Link key={ancestor.id} to="/page/$id" params={{ id: ancestor.id }} className="hover:text-foreground">{ancestor.icon} {ancestor.title || "Untitled"}</Link>)}</nav>}
           {kind === "page" && <PageAppearance id={doc.id} icon={doc.icon ?? ""} cover={doc.cover ?? ""} owner={user?.id === doc.user_id} />}
+          {book && editor && <BookTools editor={editor} book={book} reading={reading} onReading={value=>{setBookHtml(editor.getHTML());setReading(value);setSlash(null);setGhost("");}} words={editor.getText().trim().split(/\s+/).filter(Boolean).length} canWrite={canWrite} onChange={value=>{if(!canWrite)return;setBook(value);queue({book:value});}} />}
+          {reading && book ? <BookReader title={title} book={book} html={bookHtml} /> : <>
           <input
             value={title}
             readOnly={!canWrite}
@@ -391,6 +401,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
               <span className="ml-2 rounded border border-border px-1.5 py-0.5 text-[11px]">Tab</span>
             </p>
           )}
+          </>}
         </div>
       </main>
       {split && <SplitPane primaryId={doc.id} onClose={() => setSplit(false)} />}
@@ -448,9 +459,9 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
           onContext={async (topics) => {
             if (!topics || /^(off|clear|none)$/i.test(topics)) { writeGeminiContext(doc.id, null); return "Context cleared."; }
             const res = await research({ data: { topics, title, text: editor?.getText().slice(-8000) ?? "" } });
-            if (res.error) return res.error;
+            if (res.error) throw new Error(res.error);
             writeGeminiContext(doc.id, { topics, brief: res.brief });
-            return `Context set: ${topics}. Suggestions now use it.`;
+            return `Context set: ${topics}.\n\n${res.brief}`;
           }}
           onTool={(name, input) => (editor ? applyDocTool(editor, name, input) : "no editor")}
         />

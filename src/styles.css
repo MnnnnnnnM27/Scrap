@@ -318,7 +318,7 @@ html[data-surface="flat"] :is([role="dialog"], [role="menu"], [data-radix-popper
 
 /* ---------- Editor (ProseMirror) ---------- */
 .split-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 40%); height: 100dvh; padding-top: 72px; overflow: hidden; }
-.split-layout > .no-print { display: contents; }
+.split-layout > .no-print:not([data-dynamic-toolbar]) { display: contents; }
 .split-layout .primary-document { grid-column: 1; grid-row: 1; min-height: 0; min-width: 0; overflow-y: auto; padding-top: 24px; padding-inline: 48px; }
 .split-layout .canvas-surface { padding-inline: 24px; }
 .split-layout .split-companion { grid-column: 2; grid-row: 1; }
@@ -582,3 +582,8 @@ html[data-surface="flat"] .quick-find {
 /* ---------- Dictation waveform ---------- */
 .dictation-wave { display: flex; align-items: center; gap: 2.5px; height: 22px; }
 .dictation-wave span { width: 2.5px; border-radius: 9999px; background: currentColor; height: 3px; transition: height 70ms linear; }
+
+/* The rail stays beside the primary editor in split view. */
+@media (min-width: 768px) { .split-layout > [data-dynamic-toolbar="rail"] { right: calc(40% + 12px); } }
+@media (max-width: 767px) { .split-layout > [data-dynamic-toolbar="rail"] { bottom: calc(50% + 16px); top: 128px; } }
+@media (prefers-reduced-motion: reduce) { .book-sheet, .collab-caret, .dictation-wave span { animation: none; transition: none; } }

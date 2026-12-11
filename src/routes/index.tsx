@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, PanelLeft, Plus, Search, Sparkle, StickyNote, Trash2 } from "lucide-react";
+import { BookOpen, FileText, PanelLeft, Plus, Search, Sparkle, StickyNote, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AuthGate } from "@/components/scrap/AuthGate";
@@ -12,6 +12,7 @@ import { SettingsBubble } from "@/components/scrap/SettingsBubble";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { createDocument, createFolder, deleteFolder, listDocuments, listFolders, moveToFolder, trashDocument, updateFolder } from "@/lib/documents";
+import { EMPTY_BOOK } from "@/lib/scrap-types";
 import type { DocKind, ScrapDocument, ScrapFolder } from "@/lib/scrap-types";
 import { cn } from "@/lib/utils";
 import { WorkspaceSidebar } from "@/components/scrap/WorkspaceSidebar";
@@ -91,8 +92,9 @@ function Home() {
   const onMove = (docId: string, folderId: string | null) => move.mutate({ docId, folderId });
 
   const create = useMutation({
-    mutationFn: async (kind: DocKind) => {
-      const doc = await createDocument(kind);
+    mutationFn: async (choice: DocKind | "book") => {
+      const kind = choice === "book" ? "page" : choice;
+      const doc = await createDocument(kind, choice === "book" ? {book:{...EMPTY_BOOK}} : undefined);
       if (kind === "page" && selFolder) await moveToFolder(doc.id, selFolder.id).catch(() => {});
       return doc;
     },
@@ -145,13 +147,13 @@ function Home() {
       {!classic && <WorkspaceSidebar documents={documents} active={view === "all" ? "home" : view} onCreate={(kind) => create.mutate(kind)} />}
       <SettingsBubble />
 
-      <Link
+      {classic && <Link
         to="/research"
         aria-label="Research mode"
         className="glass fixed bottom-6 left-5 z-40 flex h-14 w-14 items-center justify-center rounded-full text-brand transition-transform duration-200 hover:scale-105 active:scale-95"
       >
         <Sparkle className="h-5 w-5" />
-      </Link>
+      </Link>}
 
       <div data-home-style={settings.home_style} className={cn("mx-auto px-5 pt-24", classic ? "max-w-5xl sm:px-8" : "max-w-6xl sm:px-12 md:ml-64 md:max-w-[calc(100%-16rem)]")}>
         <header className={classic ? "mb-7" : "mb-10"}>
@@ -177,6 +179,7 @@ function Home() {
               <Plus className="h-4 w-4" /> New
             </Button>
           )}
+          {view === "pages" && <Button variant="ghost" aria-label="New Book" disabled={create.isPending} onClick={()=>create.mutate("book")} className="h-10 rounded-full text-muted-foreground"><BookOpen className="h-4 w-4"/>New Book</Button>}
           <div className={cn("relative order-last w-full sm:order-none sm:ml-auto", classic ? "sm:w-80" : "sm:w-64")}>
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <button

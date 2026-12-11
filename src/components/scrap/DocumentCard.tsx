@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, Folder, FolderMinus, LogOut, MoreHorizontal, Trash2, Users } from "lucide-react";
+import { BookOpen, Check, Folder, FolderMinus, LogOut, MoreHorizontal, Trash2, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getOrCreateCollabLink, leaveCollab } from "@/lib/documents";
@@ -87,7 +87,7 @@ export function DocumentCard({
         )}
       >
         <h3 className={cn("min-w-0 flex-1 truncate text-[15px] font-medium", preview && "pr-7")}>
-          {doc.title || "Untitled"}
+          {doc.book && <BookOpen aria-label="Book" className="mr-2 inline h-4 w-4 text-muted-foreground"/>}{doc.icon && <span className="mr-2">{doc.icon}</span>}{doc.title || "Untitled"}
         </h3>
         {preview && (
           <p className="mt-1.5 line-clamp-3 min-h-[3.4em] text-[13px] leading-relaxed text-muted-foreground">

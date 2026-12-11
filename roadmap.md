@@ -29,3 +29,9 @@
 - [ ] Nested pages, breadcrumbs, inline page links, richer slash blocks and drag handles.
 - [ ] Shared pages with owner-managed editor/viewer permissions, presence, comments, icons and covers.
 - [ ] Spring motion, reduced-motion support, focused tests and signed-in desktop/mobile verification.
+
+# v6 publishing preparation
+- [ ] Connect New Book, Author tools, and reader mode with saved metadata.
+- [ ] Keep adaptive toolbar on right; compact Aa, hover expansion, integrated slash menu, safe spacing.
+- [ ] Finish nested sidebar navigation and check collaboration, saving, and mobile layouts.
+- [ ] Verify remaining AI context/completion and earlier import/offline flows; report external blockers.

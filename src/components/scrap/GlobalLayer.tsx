@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/use-auth";
 import { Button } from "@/components/ui/button";
 import { setOfflineAccount } from "@/lib/offline-store";
+import { EMPTY_BOOK } from "@/lib/scrap-types";
 import { Spotlight } from "@/components/scrap/Spotlight";
 
 function Waveform({ rec }: { rec: Recorder | null }) {
@@ -164,10 +165,10 @@ export function GlobalLayer() {
       const action = (Object.keys(s) as (keyof typeof s)[]).find((k) => k !== "slashTrigger" && s[k] === combo);
       if (!action) return;
       e.preventDefault();
-      if (action === "newNote" || action === "newPage") {
+      if (action === "newNote" || action === "newPage" || action === "newBook") {
         const kind = action === "newNote" && !settings.pages_only ? "note" : "page";
         try {
-          const d = await createDocument(kind);
+          const d = await createDocument(kind, action === "newBook" ? { book: { ...EMPTY_BOOK } } : undefined);
           void qc.invalidateQueries({ queryKey: ["documents"] });
           void navigate({ to: kind === "note" ? "/note/$id" : "/page/$id", params: { id: d.id } });
         } catch { toast.error("Couldn't create that."); }

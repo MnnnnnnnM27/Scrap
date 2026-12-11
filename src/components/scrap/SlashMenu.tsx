@@ -61,8 +61,9 @@ function items(kind: DocKind, onAsk: () => void, onImage: () => void, onPage?: (
 }
 
 export function SlashMenu({
-  editor, kind, state, onClose, onAsk, keyRef, startTask, onPage,
+  editor, kind, state, onClose, onAsk, keyRef, startTask, onPage, embedded = false,
 }: {
+  embedded?: boolean;
   onPage?: () => void;
   startTask: StartTask;
   editor: Editor;
@@ -88,6 +89,7 @@ export function SlashMenu({
   const shown = all.filter((i) => i.label.toLowerCase().includes(q) || i.key.includes(q));
 
   useEffect(() => setActive(0), [state.query]);
+  useEffect(() => { document.querySelector('[aria-label="Slash commands"] [aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [active]);
 
   const clearSlash = () => editor.chain().focus().deleteRange({ from: state.from, to: state.to }).run();
 
@@ -145,8 +147,8 @@ export function SlashMenu({
       role="dialog" aria-label="Slash commands"
       initial={{ opacity: 0, scale: .95, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
-      className=" no-print fixed z-50 glass w-72 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl text-popover-foreground"
-      style={{ top: Math.max(76, Math.min(state.top + 26, window.innerHeight - 340)), left: Math.max(12, Math.min(state.left, window.innerWidth - 300)) }}
+      className={cn("no-print overflow-hidden text-popover-foreground", embedded ? "w-full" : "fixed z-50 glass w-72 max-w-[calc(100vw-24px)] rounded-2xl")}
+      style={embedded ? {} : { top: Math.max(76, Math.min(state.top + 26, window.innerHeight - 340)), left: Math.max(12, Math.min(state.left, window.innerWidth - 300)) }}
       onMouseDown={(e) => { if (!aiItem) e.preventDefault(); }}
     >
       <input
@@ -177,7 +179,7 @@ export function SlashMenu({
       ) : shown.length === 0 ? (
         <p className="p-3 text-sm text-muted-foreground">No matches</p>
       ) : (
-        <ul className="max-h-72 overflow-y-auto p-1.5" role="listbox">
+        <ul className="max-h-[min(360px,calc(100dvh-240px))] overflow-y-auto p-1.5" role="listbox">
           {shown.map((it, i) => (
             <li key={it.key}>
               {(i === 0 || (it.ai ? "Gemini" : it.group ?? "Blocks") !== (shown[i - 1]?.ai ? "Gemini" : shown[i - 1]?.group ?? "Blocks")) && <p className="px-2.5 pt-3 pb-1 text-[10px] font-medium text-muted-foreground">{it.ai ? "Gemini" : it.group ?? "Blocks"}</p>}

@@ -65,7 +65,7 @@ export function AskPill({
 
   const [note, setNote] = useState("");
   const send = (text: string) => {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy || note === "Researching…" || note === "Reading this page…") return;
     if (isContextQuery(text) && onContextQuery) {
       setInput("");
       setNote("Reading this page…");
@@ -81,7 +81,7 @@ export function AskPill({
     if (topics !== null && onContext) {
       setInput("");
       setNote("Researching…");
-      void onContext(topics).then(setNote, () => setNote("Couldn't set context. Try again."));
+      void onContext(topics).then(answer => { setMessages(current=>[...current,{id:crypto.randomUUID(),role:"user",parts:[{type:"text",text}]},{id:crypto.randomUUID(),role:"assistant",parts:[{type:"text",text:answer}]}]);setNote(""); }, () => setNote("Couldn't set context. Try again."));
       return;
     }
     void sendMessage({ text });

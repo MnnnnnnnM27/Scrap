@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { BookMetadata } from "@/lib/scrap-types";
 import { paginateBook } from "@/lib/books";
 
-export function BookTools({ editor, book, onChange, reading, onReading, words }: { editor: Editor; book: BookMetadata; onChange: (book: BookMetadata) => void; reading: boolean; onReading: (value: boolean) => void; words: number }) {
+export function BookTools({ editor, book, onChange, reading, onReading, words, canWrite = true }: { canWrite?: boolean; editor: Editor; book: BookMetadata; onChange: (book: BookMetadata) => void; reading: boolean; onReading: (value: boolean) => void; words: number }) {
   const [open, setOpen] = useState(false);
   const [chapters, setChapters] = useState<{ title: string; pos: number }[]>([]);
   useEffect(() => { const update = () => { const items: typeof chapters = []; editor.state.doc.descendants((node, pos) => { if (node.type.name === "heading" && node.attrs["level"] === 1) items.push({ title: node.textContent || "Untitled chapter", pos }); }); setChapters(items); }; update(); editor.on("update", update); return () => { editor.off("update", update); }; }, [editor]);
@@ -27,10 +27,10 @@ export function BookTools({ editor, book, onChange, reading, onReading, words }:
       </div>
       <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Chapters" title="Chapters"><List /></Button></DropdownMenuTrigger><DropdownMenuContent>
         {chapters.map(c => <DropdownMenuItem key={c.pos} onSelect={() => { onReading(false); editor.chain().focus().setTextSelection(c.pos + 1).scrollIntoView().run(); }}>{c.title}</DropdownMenuItem>)}
-        {!reading && <DropdownMenuItem onSelect={() => editor.chain().focus().insertContentAt(editor.state.doc.content.size, [{ type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: `Chapter ${chapters.length + 1}` }] }, { type: "paragraph" }]).run()}><Plus />New chapter</DropdownMenuItem>}
+        {!reading && canWrite && <DropdownMenuItem onSelect={() => editor.chain().focus().insertContentAt(editor.state.doc.content.size, [{ type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: `Chapter ${chapters.length + 1}` }] }, { type: "paragraph" }]).run()}><Plus />New chapter</DropdownMenuItem>}
       </DropdownMenuContent></DropdownMenu>
-      {!reading && <><Button variant="ghost" size="icon" aria-label="Bold" title="Bold" onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Button><Button variant="ghost" size="icon" aria-label="Italic" title="Italic" onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></Button></>}
-      <Button variant="ghost" size="icon" aria-label="Book details" title="Book details" onClick={() => setOpen(true)}><Settings2 /></Button>
+      {!reading && canWrite && <><Button variant="ghost" size="icon" aria-label="Bold" title="Bold" onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Button><Button variant="ghost" size="icon" aria-label="Italic" title="Italic" onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></Button></>}
+      <Button variant="ghost" size="icon" aria-label="Book details" title="Book details" disabled={!canWrite} onClick={() => setOpen(true)}><Settings2 /></Button>
       <span className="ml-auto text-xs tabular-nums text-muted-foreground">{words.toLocaleString()} / {book.word_target.toLocaleString()}</span>
       <progress aria-label="Writing target" className="book-progress h-1 w-16" value={words} max={book.word_target} />
     </div>

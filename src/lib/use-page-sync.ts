@@ -23,14 +23,14 @@ export function usePageSync(id:string,session:PageSession|undefined,editor:Edito
    if(access.error) throw access.error;
    session.role = access.data || 'viewer';
    if (!stopped) editor.setEditable(access.data === 'owner' || access.data === 'editor');
-   if(access.data === 'owner' || access.data === 'editor') {
+   if(!stopped && !editor.isDestroyed && (access.data === 'owner' || access.data === 'editor')) {
     const snapshot = await supabase.from('documents').update({content:editor.getJSON() as NonNullable<Json>,plain_text:editor.getText()}).eq('id',id).select('id').maybeSingle();
     if(snapshot.error || !snapshot.data) throw snapshot.error ?? new Error('Page access removed');
     void qc.invalidateQueries({queryKey:['documents']});
    }
    const presence=await supabase.from('page_presence').select('*').eq('document_id',id).gte('seen_at',new Date(Date.now()-65000).toISOString());if(!stopped)setPeers((presence.data ?? []).filter(p=>p.user_id!==account).map(p=>({id:p.user_id,name:p.name,color:p.color,pos:p.cursor_pos})));
    void qc.invalidateQueries({queryKey:['pageComments',id]});
-  }catch{if(navigator.onLine)toast.error('Live sync paused. Your edits remain on this device.',{id:'page-sync'});}finally{fetching=false;if(again){again=false;void sync();}}};
+  }catch(error){console.error('Page sync failed',error);if(!stopped && navigator.onLine)toast.error('Live sync paused. Your edits remain on this device.',{id:'page-sync'});}finally{fetching=false;if(again){again=false;void sync();}}};
   const update=(bytes:Uint8Array,origin:unknown)=>{try{localStorage.setItem(key,encodeUpdate(Y.encodeStateAsUpdate(ydoc)));if(offlineAccount()===account){const doc=cachedDocuments()[id];if(doc)cacheDocuments([{...doc,content:editor.getJSON(),plain_text:editor.getText(),updated_at:new Date().toISOString()}]);}if(origin!=='remote' && session.role!=='viewer'){const entries=queued();entries[crypto.randomUUID()]=encodeUpdate(bytes);localStorage.setItem(queueKey,JSON.stringify(entries));clearTimeout(timer);timer=setTimeout(()=>void sync(),240);}}catch{toast.error('Device storage is full. Keep this page open.');}};
   ydoc.on('update',update);
   const presence=async()=>{if(stopped || !navigator.onLine)return;await supabase.from('page_presence').upsert({document_id:id,user_id:account,name:settings.username||'Someone',color:settings.collab_color,cursor_pos:editor.state.selection.from,seen_at:new Date().toISOString()});};
