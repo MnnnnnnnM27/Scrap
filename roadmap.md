@@ -19,7 +19,7 @@
 - [x] Quick Find (⌘K, glass/flat, titles + text + topics) replaces Home search.
 - [ ] Presentations: Settings entry + toggle, cloud-saved slides with text/shapes/images, B/I/U, Google Fonts + custom fonts, playback, .pptx and slideshow video export.
 - [ ] Remove the bottom word/time pill and its setting.
-- [ ] Restore dynamic sentence-length Tab completions.
+- [x] Restore dynamic sentence-length Tab completions; signed-in Gemini returned a full two-sentence continuation.
 - [ ] Support `Context:` and `Gemini Context:` plus a `Context?` summary in Ask Gemini; test parsing.
 - [ ] Verify v5 signed-in desktop/mobile flows.
 
@@ -31,7 +31,9 @@
 - [ ] Spring motion, reduced-motion support, focused tests and signed-in desktop/mobile verification.
 
 # v6 publishing preparation
-- [ ] Connect New Book, Author tools, and reader mode with saved metadata.
-- [ ] Keep adaptive toolbar on right; compact Aa, hover expansion, integrated slash menu, safe spacing.
+- [x] Connect New Book, Author tools, and reader mode with saved metadata; creation, reader, saved author, and text reload checked.
+- [x] Keep adaptive toolbar on right; compact Aa, hover expansion, integrated slash menu; desktop insertion checked. Mobile spacing remains part of final verification.
 - [ ] Finish nested sidebar navigation and check collaboration, saving, and mobile layouts.
 - [ ] Verify remaining AI context/completion and earlier import/offline flows; report external blockers.
+
+- [ ] Finish `Context?` verification: `Context:` succeeded in the signed-in test, but the subsequent topics response did not appear within the check window.
