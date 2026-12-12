@@ -18,16 +18,16 @@
 - [x] Apple-style live dictation waveform.
 - [x] Quick Find (⌘K, glass/flat, titles + text + topics) replaces Home search.
 - [ ] Presentations: Settings entry + toggle, cloud-saved slides with text/shapes/images, B/I/U, Google Fonts + custom fonts, playback, .pptx and slideshow video export.
-- [ ] Remove the bottom word/time pill and its setting.
+- [x] Remove the bottom word/time pill and its setting; no editor counter or Settings control remains.
 - [x] Restore dynamic sentence-length Tab completions; signed-in Gemini returned a full two-sentence continuation.
-- [ ] Support `Context:` and `Gemini Context:` plus a `Context?` summary in Ask Gemini; test parsing.
+- [x] Support `Context:` and `Gemini Context:` plus a `Context?` summary in Ask Gemini; parsing tests and signed-in page-topic response passed.
 - [ ] Verify v5 signed-in desktop/mobile flows.
 
 # v6 — Dynamic Workspace
 - [ ] Unified Classic/Sidebar workspace navigation and v6 Settings.
-- [ ] Dynamic selection/block toolbar that becomes slash menu; inline whitespace slash triggers.
-- [ ] Nested pages, breadcrumbs, inline page links, richer slash blocks and drag handles.
-- [ ] Shared pages with owner-managed editor/viewer permissions, presence, comments, icons and covers.
+- [x] Dynamic right-side block toolbar that becomes slash menu; inline whitespace trigger, phone spacing, table insertion and saved reload verified.
+- [x] Nested pages, breadcrumbs, inline page links, richer slash blocks and drag handles implemented; subpage creation and breadcrumb navigation verified.
+- [x] Shared pages with owner-managed editor/viewer permissions, presence, comments, icons and covers implemented; two-account editing, threaded replies and viewer read-only title/body verified.
 - [ ] Spring motion, reduced-motion support, focused tests and signed-in desktop/mobile verification.
 
 # v6 publishing preparation
@@ -36,4 +36,13 @@
 - [ ] Finish nested sidebar navigation and check collaboration, saving, and mobile layouts.
 - [ ] Verify remaining AI context/completion and earlier import/offline flows; report external blockers.
 
-- [ ] Finish `Context?` verification: `Context:` succeeded in the signed-in test, but the subsequent topics response did not appear within the check window.
+- [x] Finish `Context?` verification: signed-in response identified Roman aqueducts and related topics from the page, with a useful background brief.
+
+## Remaining verification
+- [x] All 37 focused rules tests pass, including two new offline launch tests.
+- [x] Markdown drop creates a new Page; independently edited split-page content and title survive reopening.
+- [x] Microphone recording waveform and cancellation verified with a browser test microphone.
+- [ ] Offline page reopening: signed-in navigation reached the cached Home list, but the reopened page did not become editable; diagnose and rerun before claiming completion. Published offline app-shell launch cannot be verified in development, where registration is intentionally disabled.
+- [ ] Sidebar navigation and shared-list verification: checks stopped on missing Settings/Sidebar controls; inspect actual navigation state and rerun.
+- [ ] DOCX/PDF imports: late DOCX check timed out before imported content appeared; PDF check was not reached.
+- [ ] Real spoken dictation transcription remains unverified; test microphone only verified recording controls and waveform.
