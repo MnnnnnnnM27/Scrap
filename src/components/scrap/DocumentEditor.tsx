@@ -362,8 +362,8 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
       {editor && !reading && toolbarMode === "dynamic" && <DynamicToolbar editor={editor} kind={kind} zen={zen} onAsk={() => setAskOpen(true)} slashMenu={slash ? <SlashMenu embedded editor={editor} kind={kind} state={slash} keyRef={slashKeyRef} onClose={() => setSlash(null)} onAsk={() => { setSlash(null); setAskOpen(true); }} startTask={startTask} onPage={() => void addSubpage()} /> : undefined} />}
       <main
         className={cn(
-          "primary-document px-4 pt-24 sm:px-10", settings.typeliner ? "pb-[50vh]" : "pb-32",
-          toolbarMode === "dynamic" && slash ? "pr-[308px]" : toolbarMode === "dynamic" || settings.toolbar_side === "right" ? "pr-16 sm:pr-24" : "pl-16 sm:pl-24",
+          "primary-document px-4 pt-32 sm:px-10 sm:pt-24", settings.typeliner ? "pb-[50vh]" : "pb-32",
+          toolbarMode === "dynamic" && slash ? "pr-16 sm:pr-[308px]" : toolbarMode === "dynamic" || settings.toolbar_side === "right" ? "pr-16 sm:pr-24" : "pl-16 sm:pl-24",
         )}
       >
         <div ref={canvasRef} data-doc-font={settings.font} className={cn("canvas-surface relative mx-auto min-h-[70vh] overflow-hidden rounded-3xl px-6 py-10 sm:px-12", widthClass)}>

@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Layers, LayoutList, LogOut, MonitorPlay, Moon, PanelLeft, PanelRight, Settings, Square, Sun, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,6 +64,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 export function SettingsBubble() {
   const [open, setOpen] = useState(false);
+  const home = useRouterState({ select: state => state.location.pathname === "/" });
   const { settings, update } = useSettings();
   const presentationsEnabled = usePresentationsEnabled();
   const toolbarMode = useToolbarMode();
@@ -76,7 +77,7 @@ export function SettingsBubble() {
         type="button"
         aria-label="Settings"
         onClick={() => setOpen(true)}
-        className={cn("glass fixed top-5 left-5 z-40 flex h-11 w-11 items-center justify-center rounded-full text-brand transition-all duration-200 hover:scale-105 active:scale-95", settings.home_style === "v4.3" && "hidden")}
+        className={cn("glass fixed top-5 left-5 z-40 flex h-11 w-11 items-center justify-center rounded-full text-brand transition-all duration-200 hover:scale-105 active:scale-95", home && settings.home_style === "v4.3" && "hidden")}
       >
         <Settings className="h-[18px] w-[18px]" />
       </button>

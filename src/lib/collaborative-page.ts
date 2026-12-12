@@ -8,7 +8,8 @@ export function encodeUpdate(update:Uint8Array){let text='';for(const byte of up
 export function decodeUpdate(text:string){return Uint8Array.from(atob(text),c=>c.charCodeAt(0));}
 export type PageSession={ydoc:Y.Doc;role:string;account:string;key:string};
 export async function preparePage(doc:ScrapDocument):Promise<PageSession>{
- const {data:auth}=await supabase.auth.getUser();if(!auth.user)throw new Error('Sign in to open this page');const account=auth.user.id;const key=`scrap.y.${account}.${doc.id}`;
+ const account = navigator.onLine ? (await supabase.auth.getUser()).data.user?.id : (await supabase.auth.getSession()).data.session?.user.id;
+ if(!account)throw new Error('Sign in to open this page');const key=`scrap.y.${account}.${doc.id}`;
  const seed=prosemirrorJSONToYDoc(getSchema(buildExtensions('page',false)),doc.content,'default');let state=localStorage.getItem(key);let role=doc.user_id===account?'owner':'viewer';
  if(navigator.onLine){const roleResult=await supabase.rpc('page_role',{_doc:doc.id});if(roleResult.error || !roleResult.data)throw roleResult.error ?? new Error('Page access removed');role=roleResult.data;const {data,error}=await supabase.rpc('initialize_page_state',{_doc:doc.id,_state:encodeUpdate(Y.encodeStateAsUpdate(seed))});if(error)throw error;state=data || state;}
  const ydoc=new Y.Doc();if(state)Y.applyUpdate(ydoc,decodeUpdate(state));else Y.applyUpdate(ydoc,Y.encodeStateAsUpdate(seed));seed.destroy();

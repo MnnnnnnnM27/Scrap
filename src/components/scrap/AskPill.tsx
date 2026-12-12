@@ -93,7 +93,7 @@ export function AskPill({
       role="dialog"
       aria-label="Ask Gemini"
       className={cn(
-        "animate-pill-in fixed top-16 right-4 z-50 w-[min(360px,calc(100vw-32px))] overflow-hidden border border-border bg-popover text-popover-foreground shadow-lift rounded-3xl",
+        "animate-pill-in fixed top-32 right-4 z-50 w-[min(360px,calc(100vw-32px))] overflow-hidden border border-border bg-popover text-popover-foreground shadow-lift rounded-3xl sm:top-16",
       )}
     >
       {expanded && (

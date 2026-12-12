@@ -23,3 +23,4 @@
 - Author mode is page metadata, using the same collaborative editor and account-scoped save queue; this preserves sharing and offline guarantees.
 - The adaptive toolbar is a bounded right-side rail whose slash palette renders inline, so only one editing control surface occupies the screen.
 - Gemini context and inline completions consume native Gateway streams behind authenticated server functions; this avoids incomplete buffered responses and unauthenticated usage.
+- Offline collaborative page launch uses the locally cached auth session, while online access is checked remotely; reopening a cached page must not depend on a network auth request.
