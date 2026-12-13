@@ -44,14 +44,7 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'home', onC
       {onCreate && <Button variant="ghost" size="icon" aria-label="New page" onClick={() => onCreate('page')} className="h-7 w-7"><Plus className="h-4 w-4" /></Button>}
     </div>
     <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
-      <details className="group/pages" open>
-        <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground">
-          <ChevronRight className="h-3.5 w-3.5 transition-transform group-open/pages:rotate-90" />
-          <FileText className="h-4 w-4" />
-          <span className="flex-1">All pages</span>
-          <span className="text-xs">{ownPages.length}</span>
-        </summary>
-        <div className="mt-1 space-y-1 pl-2">
+      <div className="mt-2 space-y-1 pl-2">
           {folders.map(folder => {
             const folderPages = ownPages.filter(doc => doc.folder_id === folder.id);
             return (
@@ -80,8 +73,7 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'home', onC
               </details>
             ) : null;
           })()}
-        </div>
-      </details>
+      </div>
     </div>
     {onCreate && <Button variant="ghost" className="mt-3 justify-start text-muted-foreground" onClick={()=>{onCreate('book');setOpen(false);}}><BookOpen className="h-4 w-4"/>New Book</Button>}
     <footer className="mt-4 flex shrink-0 items-center justify-between border-t border-border pt-3">
