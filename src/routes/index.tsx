@@ -218,7 +218,7 @@ function Home() {
                 onDelete={(id) => remove.mutate(id)}
               />
             )}
-            {view === "pages" && (
+            {view === "pages" && (classic ? (
               <div className={cn("flex flex-col", classic ? "gap-5" : "gap-8", settings.folder_view === "sidebar" && (classic ? "md:flex-row md:gap-8" : "md:flex-row md:gap-12"))}>
                 {settings.folder_view === "sidebar" && (
                   <div className="md:hidden">
@@ -268,7 +268,19 @@ function Home() {
                   />
                 </div>
               </div>
-            )}
+            ) : (
+              <Section
+                preview={preview}
+                id="pages"
+                title="Pages"
+                icon={<FileText className="h-4 w-4" />}
+                docs={filtered.pages}
+                folders={folders}
+                onMove={onMove}
+                emptyLabel="No pages yet."
+                onDelete={(id) => remove.mutate(id)}
+              />
+            ))}
             {view === "all" && (
               <Section
                 preview={preview}
