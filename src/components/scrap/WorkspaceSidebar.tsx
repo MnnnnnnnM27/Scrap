@@ -1,11 +1,10 @@
 import { Link } from '@tanstack/react-router';
-import { BookOpen, ChevronRight, Menu, Settings, Trash2, FileText, Home, MonitorPlay, Plus, Search, Sparkles, StickyNote, Users } from 'lucide-react';
+import { BookOpen, ChevronRight, Menu, Settings, Trash2, FileText, Home, Plus, Sparkles, StickyNote, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ScrapMark } from './ScrapLogo';
 import { Button } from '@/components/ui/button';
 import { useSettings } from '@/lib/settings';
-import { usePresentationsEnabled } from '@/lib/presentation-settings';
 import { useAuth } from '@/lib/use-auth';
 import type { ScrapDocument } from '@/lib/scrap-types';
 import { cn } from '@/lib/utils';
@@ -15,7 +14,6 @@ export type WorkspaceSection = 'home' | 'notes' | 'pages' | 'shared';
 export function WorkspaceSidebar({ documents, active = 'home', onCreate }: { documents: ScrapDocument[]; active?: WorkspaceSection; onCreate?: (kind: 'note' | 'page' | 'book') => void }) {
   const [open,setOpen] = useState(false);
   const { settings } = useSettings();
-  const presentations = usePresentationsEnabled();
   const { user } = useAuth();
   const ownPages = documents.filter(d => d.kind === 'page' && d.user_id === user?.id && !d.parent_id);
   const shared = documents.filter(d => d.kind === 'page' && d.user_id !== user?.id);
@@ -34,14 +32,12 @@ export function WorkspaceSidebar({ documents, active = 'home', onCreate }: { doc
   const content=<>
 
     <Link to="/" aria-label="Scrap home" className="mb-7 flex h-11 items-center gap-3 px-3 text-brand"><ScrapMark className="h-7 w-7" /><span className="font-semibold tracking-normal text-foreground">Scrap</span></Link>
-    <Button variant="ghost" onClick={() => {setOpen(false);window.dispatchEvent(new Event('scrap:quickfind'));}} className="mb-5 flex h-10 items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"><Search className="h-4 w-4" /><span className="flex-1 text-left">Quick Find</span><kbd className="text-[11px]">⌘K</kbd></Button>
     <nav className="space-y-1">
       {item('home', 'Home', <Home className="h-4 w-4" />)}
       {!settings.pages_only && item('notes', 'Notes', <StickyNote className="h-4 w-4" />, notes.length)}
       {item('pages', 'Pages', <FileText className="h-4 w-4" />, ownPages.length)}
       {item('shared', 'Shared with me', <Users className="h-4 w-4" />, shared.length)}
       <Link onClick={()=>setOpen(false)} to="/research" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"><Sparkles className="h-4 w-4" />Research</Link>
-      {presentations && <Link onClick={()=>setOpen(false)} to="/presentations" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"><MonitorPlay className="h-4 w-4" />Presentations</Link>}
     </nav>
     <div className="mt-7 flex items-center justify-between px-3">
       <p className="text-xs font-medium text-muted-foreground">Private pages</p>
