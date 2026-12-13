@@ -1,17 +1,17 @@
 import { Link } from '@tanstack/react-router';
-import { BookOpen, ChevronRight, Menu, Settings, Trash2, FileText, Home, Plus, Sparkles, StickyNote, Users } from 'lucide-react';
+import { BookOpen, ChevronRight, Menu, Settings, Trash2, FileText, Folder, Home, Plus, Sparkles, StickyNote, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ScrapMark } from './ScrapLogo';
 import { Button } from '@/components/ui/button';
 import { useSettings } from '@/lib/settings';
 import { useAuth } from '@/lib/use-auth';
-import type { ScrapDocument } from '@/lib/scrap-types';
+import type { ScrapDocument, ScrapFolder } from '@/lib/scrap-types';
 import { cn } from '@/lib/utils';
 
 export type WorkspaceSection = 'home' | 'notes' | 'pages' | 'shared';
 
-export function WorkspaceSidebar({ documents, active = 'home', onCreate }: { documents: ScrapDocument[]; active?: WorkspaceSection; onCreate?: (kind: 'note' | 'page' | 'book') => void }) {
+export function WorkspaceSidebar({ documents, folders = [], active = 'home', onCreate }: { documents: ScrapDocument[]; folders?: ScrapFolder[]; active?: WorkspaceSection; onCreate?: (kind: 'note' | 'page' | 'book') => void }) {
   const [open,setOpen] = useState(false);
   const { settings } = useSettings();
   const { user } = useAuth();
@@ -43,8 +43,45 @@ export function WorkspaceSidebar({ documents, active = 'home', onCreate }: { doc
       <p className="text-xs font-medium text-muted-foreground">Private pages</p>
       {onCreate && <Button variant="ghost" size="icon" aria-label="New page" onClick={() => onCreate('page')} className="h-7 w-7"><Plus className="h-4 w-4" /></Button>}
     </div>
-    <div className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto">
-      {ownPages.map(doc=>tree(doc))}
+    <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
+      <details className="group/pages" open>
+        <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground">
+          <ChevronRight className="h-3.5 w-3.5 transition-transform group-open/pages:rotate-90" />
+          <FileText className="h-4 w-4" />
+          <span className="flex-1">All pages</span>
+          <span className="text-xs">{ownPages.length}</span>
+        </summary>
+        <div className="mt-1 space-y-1 pl-2">
+          {folders.map(folder => {
+            const folderPages = ownPages.filter(doc => doc.folder_id === folder.id);
+            return (
+              <details key={folder.id} className="group/folder" open>
+                <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-[13px] text-muted-foreground hover:bg-accent/60 hover:text-foreground">
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-open/folder:rotate-90" />
+                  <Folder className="h-3.5 w-3.5" style={{ color: `var(--folder-${folder.color})`, fill: `color-mix(in oklab, var(--folder-${folder.color}) 20%, transparent)` }} />
+                  <span className="flex-1 truncate">{folder.name}</span>
+                  <span className="text-xs">{folderPages.length}</span>
+                </summary>
+                <div className="ml-3 border-l border-border pl-2">{folderPages.map(doc => tree(doc))}</div>
+              </details>
+            );
+          })}
+          {(() => {
+            const unfiledPages = ownPages.filter(doc => !doc.folder_id || !folders.some(folder => folder.id === doc.folder_id));
+            return unfiledPages.length ? (
+              <details className="group/folder" open>
+                <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-[13px] text-muted-foreground hover:bg-accent/60 hover:text-foreground">
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-open/folder:rotate-90" />
+                  <Folder className="h-3.5 w-3.5" />
+                  <span className="flex-1">Unfiled</span>
+                  <span className="text-xs">{unfiledPages.length}</span>
+                </summary>
+                <div className="ml-3 border-l border-border pl-2">{unfiledPages.map(doc => tree(doc))}</div>
+              </details>
+            ) : null;
+          })()}
+        </div>
+      </details>
     </div>
     {onCreate && <Button variant="ghost" className="mt-3 justify-start text-muted-foreground" onClick={()=>{onCreate('book');setOpen(false);}}><BookOpen className="h-4 w-4"/>New Book</Button>}
     <footer className="mt-4 flex shrink-0 items-center justify-between border-t border-border pt-3">
@@ -52,7 +89,7 @@ export function WorkspaceSidebar({ documents, active = 'home', onCreate }: { doc
       <Link to="/trash" aria-label="Trash" className="rounded-lg p-2 text-muted-foreground hover:bg-accent"><Trash2 className="h-4 w-4"/></Link>
     </footer>
   </>;
-  return <><aside className="glass fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border px-3 py-4 md:flex" aria-label="Workspace">{content}</aside>
+  return <><aside className="glass workspace-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border px-3 py-4 md:flex" aria-label="Workspace">{content}</aside>
     <Button variant="ghost" size="icon" aria-label="Open workspace" onClick={()=>setOpen(true)} className="glass fixed top-5 left-5 z-40 h-11 w-11 rounded-full md:hidden"><Menu/></Button>
     <Sheet open={open} onOpenChange={setOpen}><SheetContent side="left" className="flex w-[min(320px,90vw)] flex-col px-3 pb-4"><SheetHeader><SheetTitle className="sr-only">Workspace</SheetTitle></SheetHeader>{content}</SheetContent></Sheet>
   </>;
