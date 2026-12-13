@@ -144,7 +144,7 @@ function Home() {
 
   return (
     <div className="min-h-screen pb-28">
-      {!classic && <WorkspaceSidebar documents={documents} active={view === "all" ? "home" : view} onCreate={(kind) => create.mutate(kind)} />}
+      {!classic && <WorkspaceSidebar documents={documents} folders={folders} active={view === "all" ? "home" : view} onCreate={(kind) => create.mutate(kind)} />}
       <SettingsBubble />
 
       {classic && <Link
