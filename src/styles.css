@@ -296,6 +296,11 @@
   box-shadow: var(--shadow-glass-value);
 }
 
+/* Keep the workspace rail quiet and lightweight instead of using the full glass elevation. */
+.workspace-sidebar {
+  --shadow-glass-value: 0 8px 24px -18px rgb(0 0 0 / 0.14);
+}
+
 /* Flat surfaces retain contrast in either color mode without changing the canvas. */
 html[data-surface="flat"] {
   --glass: var(--card);
