@@ -43,12 +43,13 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'pages', co
       {item('shared', 'Shared with me', <Users className="h-4 w-4" />, shared.length)}
       <Link onClick={()=>setOpen(false)} to="/research" title={isCollapsed ? "Research" : undefined} className={cn("flex min-h-10 items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",isCollapsed ? "justify-center px-0" : "gap-3 px-3")}><Sparkles className="h-4 w-4"/>{!isCollapsed && "Research"}</Link>
     </nav>
-    {!isCollapsed && <div className="mt-7 flex items-center justify-between px-3">
-      <p className="text-xs font-medium text-muted-foreground">Private pages</p>
-      {onCreate && <Button variant="ghost" size="icon" aria-label="New page" onClick={() => onCreate('page')} className="h-7 w-7"><Plus className="h-4 w-4" /></Button>}
-    </div>
-    {!isCollapsed && <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
-      <div className="mt-2 space-y-1 pl-2">
+    {!isCollapsed && <>
+      <div className="mt-7 flex items-center justify-between px-3">
+        <p className="text-xs font-medium text-muted-foreground">Private pages</p>
+        {onCreate && <Button variant="ghost" size="icon" aria-label="New page" onClick={() => onCreate('page')} className="h-7 w-7"><Plus className="h-4 w-4" /></Button>}
+      </div>
+      <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
+        <div className="mt-2 space-y-1 pl-2">
           {folders.map(folder => {
             const folderPages = ownPages.filter(doc => doc.folder_id === folder.id);
             return (
@@ -77,9 +78,10 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'pages', co
               </details>
             ) : null;
           })()}
+        </div>
       </div>
-    </div>
-    {!isCollapsed && onCreate && <Button variant="ghost" className="mt-3 justify-start text-muted-foreground" onClick={()=>{onCreate('book');setOpen(false);}}><BookOpen className="h-4 w-4"/>New Book</Button>}
+      {onCreate && <Button variant="ghost" className="mt-3 justify-start text-muted-foreground" onClick={()=>{onCreate('book');setOpen(false);}}><BookOpen className="h-4 w-4"/>New Book</Button>}
+    </>}
     <footer className={cn("mt-4 flex shrink-0 border-t border-border pt-3",isCollapsed ? "flex-col items-center gap-2" : "items-center justify-between")}>
       <Button variant="ghost" title="Settings" aria-label="Settings" className={cn("text-muted-foreground",isCollapsed && "h-10 w-10 justify-center px-0")} onClick={()=>{setOpen(false);window.dispatchEvent(new Event('scrap:settings'));}}><Settings className="h-4 w-4"/>{!isCollapsed && "Settings"}</Button>
       <Link to="/trash" aria-label="Trash" title="Trash" onClick={()=>setOpen(false)} className={cn("rounded-lg p-2 text-muted-foreground hover:bg-accent",isCollapsed && "h-10 w-10 flex items-center justify-center")}><Trash2 className="h-4 w-4"/>{!isCollapsed && <span className="sr-only">Trash</span>}</Link>
