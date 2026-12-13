@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Layers, LayoutList, LogOut, MonitorPlay, Moon, PanelLeft, PanelRight, Settings, Square, Sun, Trash2 } from "lucide-react";
+import { Layers, LayoutList, LogOut, Moon, PanelLeft, PanelRight, Settings, Square, Sun, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSettings } from "@/lib/settings";
@@ -16,7 +16,6 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ShortcutSettings } from "./ShortcutSettings";
-import { setPresentationsEnabled, usePresentationsEnabled } from "@/lib/presentation-settings";
 import { setToolbarMode, useToolbarMode } from "@/lib/toolbar-mode";
 
 const ACCENT_SWATCH: Record<AccentTheme, string> = {
@@ -66,7 +65,6 @@ export function SettingsBubble() {
   const [open, setOpen] = useState(false);
   const home = useRouterState({ select: state => state.location.pathname === "/" });
   const { settings, update } = useSettings();
-  const presentationsEnabled = usePresentationsEnabled();
   const toolbarMode = useToolbarMode();
   useEffect(()=>{const show=()=>setOpen(true);window.addEventListener("scrap:settings",show);return()=>window.removeEventListener("scrap:settings",show);},[]);
   const set = (patch: Partial<UserSettings>) => update(patch);
@@ -89,12 +87,6 @@ export function SettingsBubble() {
           </SheetHeader>
 
           <div className="space-y-8 px-4 pb-10">
-            <Group title="Presentation Settings">
-              <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-                {presentationsEnabled && <Link to="/presentations" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 px-3.5 py-2.5 text-[15px] transition-colors hover:bg-accent"><MonitorPlay className="h-4 w-4 text-muted-foreground" />Go to Presentations</Link>}
-                <Toggle label="Presentations" hint="Show Presentations here." checked={presentationsEnabled} onChange={setPresentationsEnabled} />
-              </div>
-            </Group>
             <ShortcutSettings />
             <Group title="Appearance">
               <div className="flex rounded-full bg-muted p-1" role="group" aria-label="Surface appearance">
