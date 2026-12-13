@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, FileText, PanelLeft, Plus, Search, Sparkle, StickyNote, Trash2 } from "lucide-react";
+import { BookOpen, FileText, Plus, Search, Sparkle, StickyNote, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AuthGate } from "@/components/scrap/AuthGate";
@@ -10,7 +10,6 @@ import { FolderList, type FolderSelection } from "@/components/scrap/FolderList"
 import { useSettings } from "@/lib/settings";
 import { SettingsBubble } from "@/components/scrap/SettingsBubble";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { createDocument, createFolder, deleteFolder, listDocuments, listFolders, moveToFolder, trashDocument, updateFolder } from "@/lib/documents";
 import { EMPTY_BOOK } from "@/lib/scrap-types";
 import type { DocKind, ScrapDocument, ScrapFolder } from "@/lib/scrap-types";
@@ -18,13 +17,13 @@ import { cn } from "@/lib/utils";
 import { WorkspaceSidebar } from "@/components/scrap/WorkspaceSidebar";
 import { useAuth } from "@/lib/use-auth";
 
-type View = "all" | "notes" | "pages" | "shared";
+type View = "all" | "notes" | "pages" | "books" | "shared";
 
 export const Route = createFileRoute("/")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { view?: View } => {
     const v = search['view'];
-    return v === "notes" || v === "pages" || v === "shared" ? { view: v } : {};
+    return v === "notes" || v === "pages" || v === "books" || v === "shared" ? { view: v } : {};
   },
   head: () => ({
     meta: [
@@ -57,7 +56,8 @@ function Home() {
   const { user } = useAuth();
   const view: View = appSettings.pages_only && rawView !== "shared" ? "pages" : rawView;
   const search = "";
-  const [foldersOpen, setFoldersOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => { try { return window.localStorage.getItem("scrap.sidebar-collapsed") === "true"; } catch { return false; } });
+  const toggleSidebar = () => setSidebarCollapsed(current => { const next = !current; try { window.localStorage.setItem("scrap.sidebar-collapsed", String(next)); } catch { /* storage may be unavailable */ } return next; });
   const setView = (next: View) =>
     void navigate({ to: "/", search: next === "all" ? {} : { view: next }, replace: true });
 
@@ -131,7 +131,8 @@ function Home() {
       d.plain_text.toLowerCase().includes(q);
     return {
       notes: documents.filter((d) => d.kind === "note" && match(d)),
-      pages: documents.filter((d) => d.kind === "page" && d.user_id === user?.id && !d.parent_id && match(d)),
+      pages: documents.filter((d) => d.kind === "page" && d.user_id === user?.id && !d.parent_id && !d.book && match(d)),
+      books: documents.filter((d) => d.kind === "page" && d.user_id === user?.id && !d.parent_id && !!d.book && match(d)),
       shared: documents.filter((d) => d.kind === "page" && d.user_id !== user?.id && match(d)),
     };
   }, [documents, search, user?.id]);
@@ -144,7 +145,7 @@ function Home() {
 
   return (
     <div className="min-h-screen pb-28">
-      {!classic && <WorkspaceSidebar documents={documents} folders={folders} active={view === "all" ? "home" : view} onCreate={(kind) => create.mutate(kind)} />}
+      {!classic && <WorkspaceSidebar documents={documents} folders={folders} active={view === "books" ? "books" : view === "shared" ? "shared" : "pages"} collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} onCreate={(kind) => create.mutate(kind)} />}
       <SettingsBubble />
 
       {classic && <Link
@@ -155,7 +156,7 @@ function Home() {
         <Sparkle className="h-5 w-5" />
       </Link>}
 
-      <div data-home-style={settings.home_style} className={cn("mx-auto px-5 pt-24", classic ? "max-w-5xl sm:px-8" : "max-w-6xl sm:px-12 md:ml-64 md:max-w-[calc(100%-16rem)]")}>
+      <div data-home-style={settings.home_style} className={cn("mx-auto px-5 pt-24", classic ? "max-w-5xl sm:px-8" : cn("max-w-6xl sm:px-12 transition-[margin,width] duration-200", sidebarCollapsed ? "md:ml-16 md:max-w-[calc(100%-4rem)]" : "md:ml-64 md:max-w-[calc(100%-16rem)]"))}>
         <header className={classic ? "mb-7" : "mb-10"}>
           <h1 className="sr-only">Scrap</h1>
           {view !== "all" && !appSettings.pages_only ? (
@@ -169,7 +170,7 @@ function Home() {
 
         <div className={cn("flex flex-wrap items-center gap-3 sm:gap-4", classic ? "mb-7" : "mb-10")}>
           {classic && !appSettings.pages_only && <ViewSwitcher view={view === "shared" ? "all" : view} onChange={setView} />}
-          {view !== "all" && view !== "shared" && (
+          {view !== "all" && view !== "shared" && view !== "books" && (
             <Button
               variant="ghost"
               disabled={create.isPending}
@@ -179,7 +180,7 @@ function Home() {
               <Plus className="h-4 w-4" /> New
             </Button>
           )}
-          {view === "pages" && <Button variant="ghost" aria-label="New Book" disabled={create.isPending} onClick={()=>create.mutate("book")} className="h-10 rounded-full text-muted-foreground"><BookOpen className="h-4 w-4"/>New Book</Button>}
+          {view === "books" && <Button variant="ghost" aria-label="New Book" disabled={create.isPending} onClick={() => create.mutate("book")} className="h-10 rounded-full text-muted-foreground"><BookOpen className="h-4 w-4"/>New Book</Button>}
           <div className={cn("relative order-last w-full sm:order-none sm:ml-auto", classic ? "sm:w-80" : "sm:w-64")}>
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <button
@@ -206,6 +207,7 @@ function Home() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : (
           <div className={classic ? "space-y-9" : "space-y-14"}>
+            {view === "books" && <Section preview={preview} id="books" title="Books" icon={<BookOpen className="h-4 w-4" />} docs={filtered.books} emptyLabel="No books yet." onDelete={(id) => remove.mutate(id)} />}
             {view === "shared" && <Section preview={preview} id="shared" title="Shared with me" icon={<FileText className="h-4 w-4" />} docs={filtered.shared} emptyLabel="No shared pages yet." onDelete={() => {}} />}
             {view !== "pages" && view !== "shared" && (
               <Section
@@ -219,67 +221,12 @@ function Home() {
               />
             )}
             {view === "pages" && (classic ? (
-              <div className={cn("flex flex-col", classic ? "gap-5" : "gap-8", settings.folder_view === "sidebar" && (classic ? "md:flex-row md:gap-8" : "md:flex-row md:gap-12"))}>
-                {settings.folder_view === "sidebar" && (
-                  <div className="md:hidden">
-                    <Button variant="ghost" onClick={() => setFoldersOpen(true)} className="rounded-full">
-                      <PanelLeft /> Folders
-                    </Button>
-                    <Sheet open={foldersOpen} onOpenChange={setFoldersOpen}>
-                      <SheetContent side="left" className="w-[min(320px,90vw)] overflow-y-auto">
-                        <SheetHeader><SheetTitle>Folders</SheetTitle></SheetHeader>
-                        <div className="px-4 pb-6">
-                          <FolderList
-                            view="sidebar"
-                            folders={folders}
-                            docs={filtered.pages}
-                            selected={sel}
-                            onSelect={(next) => { setFolderSel(next); setFoldersOpen(false); }}
-                            onSave={(d) => saveFolder.mutate(d)}
-                            onDeleteFolder={(id) => removeFolder.mutate(id)}
-                          />
-                        </div>
-                      </SheetContent>
-                    </Sheet>
-                  </div>
-                )}
-                <aside className={cn("min-w-0", settings.folder_view === "sidebar" ? "hidden md:sticky md:top-24 md:block md:w-52 md:shrink-0 md:self-start" : "w-full")}>
-                  <FolderList
-                    view={settings.folder_view}
-                    folders={folders}
-                    docs={filtered.pages}
-                    selected={activeFolder ? folderSel : "all"}
-                    onSelect={setFolderSel}
-                    onSave={(d) => saveFolder.mutate(d)}
-                    onDeleteFolder={(id) => removeFolder.mutate(id)}
-                  />
-                </aside>
-                <div className="min-w-0 flex-1">
-                  <Section
-                    preview={preview}
-                    folders={folders}
-                    onMove={onMove}
-                    id="pages"
-                    title={folderTitle}
-                    icon={<FileText className="h-4 w-4" />}
-                    docs={folderDocs}
-                    emptyLabel={folderSel === "all" || !activeFolder ? "No pages yet." : "No pages in this folder."}
-                    onDelete={(id) => remove.mutate(id)}
-                  />
-                </div>
+              <div className="flex flex-col gap-5">
+                <FolderList view="compact" folders={folders} docs={filtered.pages} selected={activeFolder ? folderSel : "all"} onSelect={setFolderSel} onSave={(d) => saveFolder.mutate(d)} onDeleteFolder={(id) => removeFolder.mutate(id)} />
+                <Section preview={preview} folders={folders} onMove={onMove} id="pages" title={folderTitle} icon={<FileText className="h-4 w-4" />} docs={folderDocs} emptyLabel={folderSel === "all" || !activeFolder ? "No pages yet." : "No pages in this folder."} onDelete={(id) => remove.mutate(id)} />
               </div>
             ) : (
-              <Section
-                preview={preview}
-                id="pages"
-                title="Pages"
-                icon={<FileText className="h-4 w-4" />}
-                docs={filtered.pages}
-                folders={folders}
-                onMove={onMove}
-                emptyLabel="No pages yet."
-                onDelete={(id) => remove.mutate(id)}
-              />
+              <Section preview={preview} id="pages" title="Pages" icon={<FileText className="h-4 w-4" />} docs={filtered.pages} folders={folders} onMove={onMove} emptyLabel="No pages yet." onDelete={(id) => remove.mutate(id)} />
             ))}
             {view === "all" && (
               <Section
