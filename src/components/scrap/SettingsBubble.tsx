@@ -85,7 +85,7 @@ export function SettingsBubble() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-[340px] overflow-y-auto sm:w-[380px]">
           <SheetHeader>
-            <SheetTitle className="flex items-center gap-2 text-[17px]">Settings <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">v6</span></SheetTitle>
+            <SheetTitle className="flex items-center gap-2 text-[17px]">Settings <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">v6.1</span></SheetTitle>
           </SheetHeader>
 
           <div className="space-y-8 px-4 pb-10">

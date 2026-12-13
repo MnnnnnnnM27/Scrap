@@ -48,7 +48,6 @@ import { cn } from "@/lib/utils";
 import type { Json } from "@/integrations/supabase/types";
 import { DynamicToolbar } from "./DynamicToolbar";
 import { CollaborationPanel } from "./CollaborationPanel";
-import { PageAppearance } from "./PageAppearance";
 import { matchSlashCommand } from "@/lib/slash-trigger";
 import { useToolbarMode } from "@/lib/toolbar-mode";
 import { preparePage, type PageSession } from "@/lib/collaborative-page";
@@ -369,7 +368,6 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
         <div ref={canvasRef} data-doc-font={settings.font} className={cn("canvas-surface relative mx-auto min-h-[70vh] overflow-hidden rounded-3xl px-6 py-10 sm:px-12", widthClass)}>
           {sessionError && <p className="mb-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">{sessionError}</p>}
           {kind === "page" && pageAncestors(doc, workspaceDocs).length > 0 && <nav aria-label="Breadcrumbs" className="no-print mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{pageAncestors(doc, workspaceDocs).map(ancestor => <Link key={ancestor.id} to="/page/$id" params={{ id: ancestor.id }} className="hover:text-foreground">{ancestor.icon} {ancestor.title || "Untitled"}</Link>)}</nav>}
-          {kind === "page" && <PageAppearance id={doc.id} icon={doc.icon ?? ""} cover={doc.cover ?? ""} owner={user?.id === doc.user_id} />}
           {book && editor && <BookTools editor={editor} book={book} reading={reading} onReading={value=>{setBookHtml(editor.getHTML());setReading(value);setSlash(null);setGhost("");}} words={editor.getText().trim().split(/\s+/).filter(Boolean).length} canWrite={canWrite} onChange={value=>{if(!canWrite)return;setBook(value);queue({book:value});}} />}
           {reading && book ? <BookReader title={title} book={book} html={bookHtml} /> : <>
           <input
