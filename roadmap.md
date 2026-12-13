@@ -17,7 +17,6 @@
 - [x] Author mode: books in Pages, covers, chapters, edit/read modes, page turning, writing target, new-book shortcut.
 - [x] Apple-style live dictation waveform.
 - [x] Quick Find (⌘K, glass/flat, titles + text + topics) replaces Home search.
-- [ ] Presentations: Settings entry + toggle, cloud-saved slides with text/shapes/images, B/I/U, Google Fonts + custom fonts, playback, .pptx and slideshow video export.
 - [x] Remove the bottom word/time pill and its setting; no editor counter or Settings control remains.
 - [x] Restore dynamic sentence-length Tab completions; signed-in Gemini returned a full two-sentence continuation.
 - [x] Support `Context:` and `Gemini Context:` plus a `Context?` summary in Ask Gemini; parsing tests and signed-in page-topic response passed.
