@@ -20,8 +20,6 @@ import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as NoteIdRouteImport } from './routes/note.$id'
 import { Route as PageIdRouteImport } from './routes/page.$id'
-import { Route as PresentationsIndexRouteImport } from './routes/presentations/index'
-import { Route as PresentationsIdRouteImport } from './routes/presentations/$id'
 import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 
@@ -81,16 +79,6 @@ const PageIdRoute = PageIdRouteImport.update({
   path: '/page/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PresentationsIndexRoute = PresentationsIndexRouteImport.update({
-  id: '/presentations/',
-  path: '/presentations/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PresentationsIdRoute = PresentationsIdRouteImport.update({
-  id: '/presentations/$id',
-  path: '/presentations/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const STokenRoute = STokenRouteImport.update({
   id: '/s/$token',
   path: '/s/$token',
@@ -114,9 +102,7 @@ export interface FileRoutesByFullPath {
   '/join/$token': typeof JoinTokenRoute
   '/note/$id': typeof NoteIdRoute
   '/page/$id': typeof PageIdRoute
-  '/presentations/$id': typeof PresentationsIdRoute
   '/s/$token': typeof STokenRoute
-  '/presentations/': typeof PresentationsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
 }
 export interface FileRoutesByTo {
@@ -131,9 +117,7 @@ export interface FileRoutesByTo {
   '/join/$token': typeof JoinTokenRoute
   '/note/$id': typeof NoteIdRoute
   '/page/$id': typeof PageIdRoute
-  '/presentations/$id': typeof PresentationsIdRoute
   '/s/$token': typeof STokenRoute
-  '/presentations': typeof PresentationsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
 }
 export interface FileRoutesById {
@@ -149,9 +133,7 @@ export interface FileRoutesById {
   '/join/$token': typeof JoinTokenRoute
   '/note/$id': typeof NoteIdRoute
   '/page/$id': typeof PageIdRoute
-  '/presentations/$id': typeof PresentationsIdRoute
   '/s/$token': typeof STokenRoute
-  '/presentations/': typeof PresentationsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
 }
 export interface FileRouteTypes {
@@ -168,9 +150,7 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/note/$id'
     | '/page/$id'
-    | '/presentations/$id'
     | '/s/$token'
-    | '/presentations/'
     | '/.lovable/oauth/consent'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -185,9 +165,7 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/note/$id'
     | '/page/$id'
-    | '/presentations/$id'
     | '/s/$token'
-    | '/presentations'
     | '/.lovable/oauth/consent'
   id:
     | '__root__'
@@ -202,9 +180,7 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/note/$id'
     | '/page/$id'
-    | '/presentations/$id'
     | '/s/$token'
-    | '/presentations/'
     | '/.lovable/oauth/consent'
   fileRoutesById: FileRoutesById
 }
@@ -220,9 +196,7 @@ export interface RootRouteChildren {
   JoinTokenRoute: typeof JoinTokenRoute
   NoteIdRoute: typeof NoteIdRoute
   PageIdRoute: typeof PageIdRoute
-  PresentationsIdRoute: typeof PresentationsIdRoute
   STokenRoute: typeof STokenRoute
-  PresentationsIndexRoute: typeof PresentationsIndexRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
 }
 
@@ -305,18 +279,8 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PageIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/presentations/': {
-      id: '/presentations/'
-      path: '/presentations'
-      fullPath: '/presentations/'
-      preLoaderRoute: typeof PresentationsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/presentations/$id': {
-      id: '/presentations/$id'
-      path: '/presentations/$id'
-      fullPath: '/presentations/$id'
-      preLoaderRoute: typeof PresentationsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/s/$token': {
@@ -349,9 +313,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinTokenRoute: JoinTokenRoute,
   NoteIdRoute: NoteIdRoute,
   PageIdRoute: PageIdRoute,
-  PresentationsIdRoute: PresentationsIdRoute,
   STokenRoute: STokenRoute,
-  PresentationsIndexRoute: PresentationsIndexRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
 }
 export const routeTree = rootRouteImport
