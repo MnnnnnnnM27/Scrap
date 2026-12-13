@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Mail } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
@@ -142,6 +143,17 @@ function AuthPage() {
         >
           {mode === "signin" ? "No account yet? Sign up" : "Already have an account? Sign in"}
         </button>
+
+        <footer className="mt-10 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
+          <span>By Mahdi Mokhtarzadeh</span>
+          <a
+            href="mailto:mahdimokhtarzadeh27@gmail.com"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            mahdimokhtarzadeh27@gmail.com
+          </a>
+        </footer>
       </div>
     </div>
   );
