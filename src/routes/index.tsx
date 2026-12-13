@@ -54,7 +54,7 @@ function Home() {
   const { view: rawView = "all" } = Route.useSearch();
   const { settings: appSettings } = useSettings();
   const { user } = useAuth();
-  const view: View = appSettings.pages_only && rawView !== "shared" ? "pages" : rawView;
+  const view: View = appSettings.pages_only && (rawView === "all" || rawView === "notes") ? "pages" : rawView;
   const search = "";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => { try { return window.localStorage.getItem("scrap.sidebar-collapsed") === "true"; } catch { return false; } });
   const toggleSidebar = () => setSidebarCollapsed(current => { const next = !current; try { window.localStorage.setItem("scrap.sidebar-collapsed", String(next)); } catch { /* storage may be unavailable */ } return next; });
@@ -209,7 +209,7 @@ function Home() {
           <div className={classic ? "space-y-9" : "space-y-14"}>
             {view === "books" && <Section preview={preview} id="books" title="Books" icon={<BookOpen className="h-4 w-4" />} docs={filtered.books} emptyLabel="No books yet." onDelete={(id) => remove.mutate(id)} />}
             {view === "shared" && <Section preview={preview} id="shared" title="Shared with me" icon={<FileText className="h-4 w-4" />} docs={filtered.shared} emptyLabel="No shared pages yet." onDelete={() => {}} />}
-            {view !== "pages" && view !== "shared" && (
+            {(view === "all" || view === "notes") && (
               <Section
                 preview={preview}
                 id="notes"
