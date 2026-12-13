@@ -1,26 +1,26 @@
 import { Link } from '@tanstack/react-router';
-import { BookOpen, ChevronRight, Menu, Settings, Trash2, FileText, Folder, Home, Plus, Sparkles, StickyNote, Users } from 'lucide-react';
+import { BookOpen, ChevronRight, Menu, Settings, Trash2, FileText, Folder, Plus, Sparkles, Users, PanelLeftClose } from 'lucide-react';
 import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ScrapMark } from './ScrapLogo';
 import { Button } from '@/components/ui/button';
-import { useSettings } from '@/lib/settings';
 import { useAuth } from '@/lib/use-auth';
 import type { ScrapDocument, ScrapFolder } from '@/lib/scrap-types';
 import { cn } from '@/lib/utils';
 
-export type WorkspaceSection = 'home' | 'notes' | 'pages' | 'shared';
+export type WorkspaceSection = 'pages' | 'books' | 'shared';
 
-export function WorkspaceSidebar({ documents, folders = [], active = 'home', onCreate }: { documents: ScrapDocument[]; folders?: ScrapFolder[]; active?: WorkspaceSection; onCreate?: (kind: 'note' | 'page' | 'book') => void }) {
+export function WorkspaceSidebar({ documents, folders = [], active = 'pages', collapsed = false, onToggleCollapse, onCreate }: { documents: ScrapDocument[]; folders?: ScrapFolder[]; active?: WorkspaceSection; collapsed?: boolean; onToggleCollapse?: () => void; onCreate?: (kind: 'note' | 'page' | 'book') => void }) {
   const [open,setOpen] = useState(false);
-  const { settings } = useSettings();
+  const isCollapsed = collapsed && !open;
   const { user } = useAuth();
   const ownPages = documents.filter(d => d.kind === 'page' && d.user_id === user?.id && !d.parent_id);
   const shared = documents.filter(d => d.kind === 'page' && d.user_id !== user?.id);
-  const notes = documents.filter(d => d.kind === 'note');
+  const pages = ownPages.filter(d => !d.book);
+  const books = ownPages.filter(d => !!d.book);
   const item = (section: WorkspaceSection, label: string, icon: React.ReactNode, count?: number) => (
-    <Link onClick={()=>setOpen(false)} to="/" search={section === 'home' ? {} : { view: section }} aria-current={active === section ? 'page' : undefined} className={cn('flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground', active === section && 'bg-accent font-medium text-foreground')}>
-      {icon}<span className="flex-1">{label}</span>{count !== undefined && <span className="text-xs">{count}</span>}
+    <Link onClick={()=>setOpen(false)} to="/" search={{ view: section }} title={isCollapsed ? label : undefined} aria-current={active === section ? 'page' : undefined} className={cn('flex min-h-10 items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground', isCollapsed ? 'justify-center px-0' : 'gap-3 px-3', active === section && 'bg-accent font-medium text-foreground')}>
+      {icon}{!isCollapsed && <><span className="flex-1">{label}</span>{count !== undefined && <span className="text-xs">{count}</span>}</>}
     </Link>
   );
   const tree = (doc: ScrapDocument, trail: string[] = []): React.ReactNode => {
@@ -31,19 +31,23 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'home', onC
   };
   const content=<>
 
-    <Link to="/" aria-label="Scrap home" className="mb-7 flex h-11 items-center gap-3 px-3 text-brand"><ScrapMark className="h-7 w-7" /><span className="font-semibold tracking-normal text-foreground">Scrap</span></Link>
+    <div className={cn("mb-6 flex h-11 items-center", isCollapsed ? "justify-center" : "justify-between px-2")}>
+      <Button variant="ghost" aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={()=>{onToggleCollapse?.();setOpen(false);}} className={cn("h-10 text-brand hover:bg-accent",isCollapsed ? "w-10 justify-center px-0" : "min-w-0 flex-1 justify-start gap-3 px-1")}>
+        <ScrapMark className="h-7 w-7 shrink-0"/>{!isCollapsed && <span className="font-semibold tracking-normal text-foreground">Scrap</span>}
+      </Button>
+      {!isCollapsed && <Button variant="ghost" size="icon" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={onToggleCollapse} className="h-8 w-8 text-muted-foreground"><PanelLeftClose className="h-4 w-4"/></Button>}
+    </div>
     <nav className="space-y-1">
-      {item('home', 'Home', <Home className="h-4 w-4" />)}
-      {!settings.pages_only && item('notes', 'Notes', <StickyNote className="h-4 w-4" />, notes.length)}
-      {item('pages', 'Pages', <FileText className="h-4 w-4" />, ownPages.length)}
+      {item('pages', 'Pages', <FileText className="h-4 w-4" />, pages.length)}
+      {item('books', 'Books', <BookOpen className="h-4 w-4" />, books.length)}
       {item('shared', 'Shared with me', <Users className="h-4 w-4" />, shared.length)}
-      <Link onClick={()=>setOpen(false)} to="/research" className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"><Sparkles className="h-4 w-4" />Research</Link>
+      <Link onClick={()=>setOpen(false)} to="/research" title={isCollapsed ? "Research" : undefined} className={cn("flex min-h-10 items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",isCollapsed ? "justify-center px-0" : "gap-3 px-3")}><Sparkles className="h-4 w-4"/>{!isCollapsed && "Research"}</Link>
     </nav>
-    <div className="mt-7 flex items-center justify-between px-3">
+    {!isCollapsed && <div className="mt-7 flex items-center justify-between px-3">
       <p className="text-xs font-medium text-muted-foreground">Private pages</p>
       {onCreate && <Button variant="ghost" size="icon" aria-label="New page" onClick={() => onCreate('page')} className="h-7 w-7"><Plus className="h-4 w-4" /></Button>}
     </div>
-    <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
+    {!isCollapsed && <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
       <div className="mt-2 space-y-1 pl-2">
           {folders.map(folder => {
             const folderPages = ownPages.filter(doc => doc.folder_id === folder.id);
@@ -75,10 +79,10 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'home', onC
           })()}
       </div>
     </div>
-    {onCreate && <Button variant="ghost" className="mt-3 justify-start text-muted-foreground" onClick={()=>{onCreate('book');setOpen(false);}}><BookOpen className="h-4 w-4"/>New Book</Button>}
-    <footer className="mt-4 flex shrink-0 items-center justify-between border-t border-border pt-3">
-      <Button variant="ghost" className="text-muted-foreground" onClick={()=>{setOpen(false);window.dispatchEvent(new Event('scrap:settings'));}}><Settings className="h-4 w-4"/>Settings</Button>
-      <Link to="/trash" aria-label="Trash" className="rounded-lg p-2 text-muted-foreground hover:bg-accent"><Trash2 className="h-4 w-4"/></Link>
+    {!isCollapsed && onCreate && <Button variant="ghost" className="mt-3 justify-start text-muted-foreground" onClick={()=>{onCreate('book');setOpen(false);}}><BookOpen className="h-4 w-4"/>New Book</Button>}
+    <footer className={cn("mt-4 flex shrink-0 border-t border-border pt-3",isCollapsed ? "flex-col items-center gap-2" : "items-center justify-between")}>
+      <Button variant="ghost" title="Settings" aria-label="Settings" className={cn("text-muted-foreground",isCollapsed && "h-10 w-10 justify-center px-0")} onClick={()=>{setOpen(false);window.dispatchEvent(new Event('scrap:settings'));}}><Settings className="h-4 w-4"/>{!isCollapsed && "Settings"}</Button>
+      <Link to="/trash" aria-label="Trash" title="Trash" onClick={()=>setOpen(false)} className={cn("rounded-lg p-2 text-muted-foreground hover:bg-accent",isCollapsed && "h-10 w-10 flex items-center justify-center")}><Trash2 className="h-4 w-4"/>{!isCollapsed && <span className="sr-only">Trash</span>}</Link>
     </footer>
   </>;
   return <><aside className="glass workspace-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border px-3 py-4 md:flex" aria-label="Workspace">{content}</aside>
