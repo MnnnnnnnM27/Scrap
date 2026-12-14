@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { BookMetadata } from "@/lib/scrap-types";
 import { paginateBook } from "@/lib/books";
 
-export function BookTools({ editor, book, onChange, reading, onReading, words, canWrite = true }: { canWrite?: boolean; editor: Editor; book: BookMetadata; onChange: (book: BookMetadata) => void; reading: boolean; onReading: (value: boolean) => void; words: number }) {
+export function BookTools({ editor, book, onChange, title, onTitleChange, reading, onReading, words, canWrite = true }: { canWrite?: boolean; editor: Editor; book: BookMetadata; onChange: (book: BookMetadata) => void; title: string; onTitleChange: (title: string) => void; reading: boolean; onReading: (value: boolean) => void; words: number }) {
   const [open, setOpen] = useState(false);
   const [chapters, setChapters] = useState<{ title: string; pos: number }[]>([]);
   useEffect(() => {
@@ -62,9 +62,9 @@ export function BookTools({ editor, book, onChange, reading, onReading, words, c
       <span className="ml-auto text-xs tabular-nums text-muted-foreground">{words.toLocaleString()} / {book.word_target.toLocaleString()}</span>
       <progress aria-label="Writing target" className="book-progress h-1 w-16" value={words} max={book.word_target} />
     </div>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto"><DialogTitle>Book settings</DialogTitle>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto"><DialogTitle>Book settings</DialogTitle>\n      <label className="block space-y-1 text-sm">Book title<input aria-label="Book title" className="w-full rounded-md border border-input bg-background p-2" value={title} onChange={e => onTitleChange(e.target.value)} /></label>
       {([["author", "Author"], ["subtitle", "Subtitle"]] as const).map(([key, label]) => <label key={key} className="block space-y-1 text-sm">{label}<input aria-label={label} className="w-full rounded-md border border-input bg-background p-2" value={book[key]} onChange={e => onChange({ ...book, [key]: e.target.value })} /></label>)}
-      <label className="block space-y-1 text-sm">Back-cover blurb<textarea aria-label="Back-cover blurb" rows={3} className="w-full rounded-md border border-input bg-background p-2" value={book.blurb} onChange={e => onChange({ ...book, blurb: e.target.value })} /></label>
+      <label className="block space-y-1 text-sm">Summary<textarea aria-label="Book summary" rows={3} className="w-full rounded-md border border-input bg-background p-2" value={book.summary} onChange={e => onChange({ ...book, summary: e.target.value })} /></label>\n      <label className="block space-y-1 text-sm">Back-cover blurb<textarea aria-label="Back-cover blurb" rows={3} className="w-full rounded-md border border-input bg-background p-2" value={book.blurb} onChange={e => onChange({ ...book, blurb: e.target.value })} /></label>
       <label className="block space-y-1 text-sm">Word target<input aria-label="Word target" type="number" min={1} max={1000000} className="w-full rounded-md border border-input bg-background p-2" value={book.word_target} onChange={e => { const n = Number(e.target.value); if (n > 0) onChange({ ...book, word_target: Math.min(1000000, Math.round(n)) }); }} /></label>
       <div className="grid grid-cols-2 gap-4">{(["front_cover", "back_cover"] as const).map(side => <div key={side} className="space-y-2">
         <p className="text-sm">{side === "front_cover" ? "Front cover" : "Back cover"}</p>
@@ -131,7 +131,7 @@ export function BookReader({ title, book, html, onExit }: { title: string; book:
   const pageFor = (index: number) => {
     const item = readerPages[index];
     if (!item) return null;
-    if (item.kind === "cover") return <div className="flex h-full flex-col items-center justify-center text-center">{book.front_cover && <img src={book.front_cover} alt="Front cover" className="mb-8 max-h-[55%] max-w-[78%] object-contain" />}<div className="mt-auto mb-auto"><h1 className="text-3xl font-semibold tracking-tight">{title || "Untitled"}</h1>{book.subtitle && <p className="mt-4 text-lg">{book.subtitle}</p>}<p className="mt-8 text-sm opacity-70">{book.author}</p></div></div>;
+    if (item.kind === "cover") return <div className="flex h-full flex-col items-center justify-center text-center">{book.front_cover && <img src={book.front_cover} alt="Front cover" className="mb-8 max-h-[55%] max-w-[78%] object-contain" />}<div className="mt-auto mb-auto"><h1 className="text-3xl font-semibold tracking-tight">{title || "Untitled"}</h1>{book.subtitle && <p className="mt-4 text-lg">{book.subtitle}</p>}{book.summary && <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed opacity-75">{book.summary}</p>}<p className="mt-8 text-sm opacity-70">{book.author}</p></div></div>;
     if (item.kind === "back") return <div className="flex h-full flex-col justify-center">{book.back_cover && <img src={book.back_cover} alt="Back cover" className="mb-8 max-h-[48%] w-full object-contain" />}<p className="whitespace-pre-wrap leading-relaxed">{book.blurb}</p></div>;
     return <div className="scrap-editor h-full overflow-hidden"><div className="ProseMirror" dangerouslySetInnerHTML={{ __html: item.html || "" }} /></div>;
   };
