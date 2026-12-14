@@ -369,7 +369,7 @@ function Editor({ doc, kind }: { doc: ScrapDocument; kind: DocKind }) {
           {sessionError && <p className="mb-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">{sessionError}</p>}
           {kind === "page" && pageAncestors(doc, workspaceDocs).length > 0 && <nav aria-label="Breadcrumbs" className="no-print mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{pageAncestors(doc, workspaceDocs).map(ancestor => <Link key={ancestor.id} to="/page/$id" params={{ id: ancestor.id }} className="hover:text-foreground">{ancestor.icon} {ancestor.title || "Untitled"}</Link>)}</nav>}
           {book && editor && <BookTools editor={editor} book={book} reading={reading} onReading={value=>{setBookHtml(editor.getHTML());setReading(value);setSlash(null);setGhost("");}} words={editor.getText().trim().split(/\s+/).filter(Boolean).length} canWrite={canWrite} onChange={value=>{if(!canWrite)return;setBook(value);queue({book:value});}} />}
-          {reading && book ? <BookReader title={title} book={book} html={bookHtml} /> : <>
+          {reading && book ? <BookReader title={title} book={book} html={bookHtml} onExit={() => setReading(false)} /> : <>
           <input
             value={title}
             readOnly={!canWrite}
