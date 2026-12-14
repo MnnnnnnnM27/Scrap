@@ -592,3 +592,68 @@ html[data-surface="flat"] .quick-find {
 @media (min-width: 768px) { .split-layout > [data-dynamic-toolbar="rail"] { right: calc(40% + 12px); } }
 @media (max-width: 767px) { .split-layout > [data-dynamic-toolbar="rail"] { bottom: calc(50% + 16px); top: 128px; } }
 @media (prefers-reduced-motion: reduce) { .book-sheet, .collab-caret, .dictation-wave span { animation: none; transition: none; } }
+
+
+/* ---------- Book Reader: immersive two-page reading spread ---------- */
+.book-reader-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: min(82vh, 980px);
+  min-height: 620px;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+  border-radius: 18px;
+}
+.book-reader-root:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.book-reader-fallback {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.book-reader-spread {
+  perspective: 1800px;
+}
+.book-reader-page {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.book-reader-left {
+  border-right: 1px solid color-mix(in oklab, currentColor 16%, transparent);
+}
+.book-reader-cards .book-reader-page {
+  margin: 0 5px;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.09);
+}
+.book-reader-full .book-reader-page {
+  border-radius: 0;
+  box-shadow: none;
+}
+.book-reader-page .ProseMirror {
+  min-height: 0;
+  font: inherit;
+  line-height: 1.75;
+}
+.book-reader-page .ProseMirror > :first-child { margin-top: 0; }
+@media (max-width: 700px) {
+  .book-reader-root { height: 78vh; min-height: 560px; }
+  .book-reader-spread { grid-template-columns: minmax(0, 1fr); }
+  .book-reader-page:nth-child(2) { display: none; }
+  .book-reader-left { border-right: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .book-reader-page { animation: book-page-enter 260ms ease both; }
+  @keyframes book-page-enter { from { opacity: .65; transform: rotateY(2deg); } to { opacity: 1; transform: rotateY(0); } }
+}
