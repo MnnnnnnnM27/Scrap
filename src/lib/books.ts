@@ -6,6 +6,7 @@ export function bookMetadata(value: unknown): BookMetadata {
   return {
     ...EMPTY_BOOK,
     author: typeof v["author"] === "string" ? v["author"] : "",
+    summary: typeof v["summary"] === "string" ? v["summary"] : "",
     subtitle: typeof v["subtitle"] === "string" ? v["subtitle"] : "",
     front_cover: typeof v["front_cover"] === "string" ? v["front_cover"] : "",
     back_cover: typeof v["back_cover"] === "string" ? v["back_cover"] : "",
