@@ -23,8 +23,8 @@ export type ScrapDocument = {
 export type ReaderTheme = "light" | "dark" | "sepia" | "cool" | "warm";
 export type ReaderFont = "sf" | "times" | "georgia";
 export type ReaderPageStyle = "card" | "full";
-export type BookMetadata = { author: string; subtitle: string; summary: string; front_cover: string; back_cover: string; blurb: string; word_target: number; reader_theme: ReaderTheme; reader_font: ReaderFont; reader_font_size: number; reader_page_style: ReaderPageStyle };
-export const EMPTY_BOOK: BookMetadata = { author: "", subtitle: "", summary: "", front_cover: "", back_cover: "", blurb: "", word_target: 10000, reader_theme: "light", reader_font: "sf", reader_font_size: 17, reader_page_style: "card" };
+export type BookMetadata = { chapter_overviews: Record<string, string>; author: string; subtitle: string; summary: string; front_cover: string; back_cover: string; blurb: string; word_target: number; reader_theme: ReaderTheme; reader_font: ReaderFont; reader_font_size: number; reader_page_style: ReaderPageStyle };
+export const EMPTY_BOOK: BookMetadata = { chapter_overviews: {}, author: "", subtitle: "", summary: "", front_cover: "", back_cover: "", blurb: "", word_target: 10000, reader_theme: "light", reader_font: "sf", reader_font_size: 17, reader_page_style: "card" };
 
 export type FolderColor = "graphite" | "marine" | "emerald" | "amber" | "coral" | "plum";
 export type ScrapFolder = { id: string; user_id: string; name: string; color: FolderColor; position: number; created_at: string };
