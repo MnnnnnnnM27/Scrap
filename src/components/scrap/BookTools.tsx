@@ -56,12 +56,26 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
     const tr = editor.state.tr.replaceWith(start, end, swapped);
     editor.view.dispatch(tr);
   };
-  const editOverview = (chapter: { title: string; pos: number }) => {\n    const current = book.chapter_overviews[chapter.title] ?? "";\n    const next = window.prompt(`Overview for “${chapter.title}”`, current);\n    if (next === null) return;\n    const chapter_overviews = { ...book.chapter_overviews };\n    if (next.trim()) chapter_overviews[chapter.title] = next.trim();\n    else delete chapter_overviews[chapter.title];\n    onChange({ ...book, chapter_overviews });\n  };\n  const renameChapter = (chapter: { title: string; pos: number }) => {
+  const editOverview = (chapter: { title: string; pos: number }) => {
+    const current = book.chapter_overviews[chapter.title] ?? "";
+    const next = window.prompt(`Overview for “${chapter.title}”`, current);
+    if (next === null) return;
+    const chapter_overviews = { ...book.chapter_overviews };
+    if (next.trim()) chapter_overviews[chapter.title] = next.trim();
+    else delete chapter_overviews[chapter.title];
+    onChange({ ...book, chapter_overviews });
+  };
+  const renameChapter = (chapter: { title: string; pos: number }) => {
     const next = window.prompt("Rename chapter", chapter.title);
     if (next === null || !next.trim()) return;
     const node = editor.state.doc.nodeAt(chapter.pos);
     if (!node) return;
-    editor.chain().focus().insertContentAt({ from: chapter.pos + 1, to: chapter.pos + node.nodeSize - 1 }, next.trim()).run();\n    if (book.chapter_overviews[chapter.title]) {\n      const chapter_overviews = { ...book.chapter_overviews, [next.trim()]: book.chapter_overviews[chapter.title] };\n      delete chapter_overviews[chapter.title];\n      onChange({ ...book, chapter_overviews });\n    }
+    editor.chain().focus().insertContentAt({ from: chapter.pos + 1, to: chapter.pos + node.nodeSize - 1 }, next.trim()).run();
+    if (book.chapter_overviews[chapter.title]) {
+      const chapter_overviews = { ...book.chapter_overviews, [next.trim()]: book.chapter_overviews[chapter.title] };
+      delete chapter_overviews[chapter.title];
+      onChange({ ...book, chapter_overviews });
+    }
   };
   return <>
     <div className="no-print mx-auto mb-5 flex max-w-3xl flex-wrap items-center gap-1 border-b border-border pb-3">
@@ -71,12 +85,14 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
       </div>
       <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Chapters" title="Chapters"><List /></Button></DropdownMenuTrigger><DropdownMenuContent>
         {chapters.map(c => <DropdownMenuItem key={c.pos} onSelect={() => { onReading(false); editor.chain().focus().setTextSelection(c.pos + 1).scrollIntoView().run(); }}>{c.title}</DropdownMenuItem>)}
-        {!reading && canWrite && chapters.map((c) => <DropdownMenuItem key={`rename-${c.pos}`} onSelect={() => renameChapter(c)}>Rename “{c.title}”</DropdownMenuItem>)}\n        {!reading && canWrite && chapters.map((c) => <DropdownMenuItem key={`overview-${c.pos}`} onSelect={() => editOverview(c)}>{book.chapter_overviews[c.title] ? "Edit" : "Add"} overview · {c.title}</DropdownMenuItem>)}
+        {!reading && canWrite && chapters.map((c) => <DropdownMenuItem key={`rename-${c.pos}`} onSelect={() => renameChapter(c)}>Rename “{c.title}”</DropdownMenuItem>)}
+        {!reading && canWrite && chapters.map((c) => <DropdownMenuItem key={`overview-${c.pos}`} onSelect={() => editOverview(c)}>{book.chapter_overviews[c.title] ? "Edit" : "Add"} overview · {c.title}</DropdownMenuItem>)}
         {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`up-${c.pos}`} disabled={index === 0} onSelect={() => moveChapter(index, -1)}>Move “{c.title}” up</DropdownMenuItem>)}
         {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`down-${c.pos}`} disabled={index === chapters.length - 1} onSelect={() => moveChapter(index, 1)}>Move “{c.title}” down</DropdownMenuItem>)}
         {!reading && canWrite && <DropdownMenuItem onSelect={addChapter}><Plus />New chapter</DropdownMenuItem>}
       </DropdownMenuContent></DropdownMenu>
-      {!reading && canWrite && <Button size="sm" variant="outline" className="rounded-full" onClick={addChapter}><Plus className="mr-1 h-4 w-4" />New Chapter</Button>}\n      {!reading && canWrite && <><Button variant="ghost" size="icon" aria-label="Bold" title="Bold" onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Button><Button variant="ghost" size="icon" aria-label="Italic" title="Italic" onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></Button></>}
+      {!reading && canWrite && <Button size="sm" variant="outline" className="rounded-full" onClick={addChapter}><Plus className="mr-1 h-4 w-4" />New Chapter</Button>}
+      {!reading && canWrite && <><Button variant="ghost" size="icon" aria-label="Bold" title="Bold" onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Button><Button variant="ghost" size="icon" aria-label="Italic" title="Italic" onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></Button></>}
       <Button variant="ghost" size="icon" aria-label="Book settings" title="Book settings" disabled={!canWrite} onClick={() => setOpen(true)}><Settings2 /></Button>
       <span className="ml-auto text-xs tabular-nums text-muted-foreground">{words.toLocaleString()} / {book.word_target.toLocaleString()}</span>
       <progress aria-label="Writing target" className="book-progress h-1 w-16" value={words} max={book.word_target} />
