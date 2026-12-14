@@ -39,7 +39,7 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
     { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: `Chapter ${chapters.length + 1}` }] },
     { type: "paragraph" },
   ]).run();
-  const renameChapter = (chapter: { title: string; pos: number }) => {
+  const moveChapter = (index: number, direction: -1 | 1) => {\n    const target = index + direction;\n    if (target < 0 || target >= chapters.length) return;\n    const doc = editor.state.doc;\n    const firstIndex = Math.min(index, target);\n    const first = chapters[firstIndex];\n    const second = chapters[firstIndex + 1];\n    if (!first || !second) return;\n    const start = first.pos;\n    const middle = second.pos;\n    const end = chapters[firstIndex + 2]?.pos ?? doc.content.size;\n    const earlier = doc.slice(start, middle).content;\n    const later = doc.slice(middle, end).content;\n    const swapped = direction < 0 ? later.append(earlier) : later.append(earlier);\n    const tr = editor.state.tr.replaceWith(start, end, swapped);\n    editor.view.dispatch(tr);\n  };\n  const renameChapter = (chapter: { title: string; pos: number }) => {
     const next = window.prompt("Rename chapter", chapter.title);
     if (next === null || !next.trim()) return;
     const node = editor.state.doc.nodeAt(chapter.pos);
@@ -54,7 +54,7 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
       </div>
       <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Chapters" title="Chapters"><List /></Button></DropdownMenuTrigger><DropdownMenuContent>
         {chapters.map(c => <DropdownMenuItem key={c.pos} onSelect={() => { onReading(false); editor.chain().focus().setTextSelection(c.pos + 1).scrollIntoView().run(); }}>{c.title}</DropdownMenuItem>)}
-        {!reading && canWrite && chapters.map(c => <DropdownMenuItem key={`rename-${c.pos}`} onSelect={() => renameChapter(c)}>Rename “{c.title}”</DropdownMenuItem>)}
+        {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`rename-${c.pos}`} onSelect={() => renameChapter(c)}>Rename “{c.title}”</DropdownMenuItem>)}\n        {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`up-${c.pos}`} disabled={index === 0} onSelect={() => moveChapter(index, -1)}>Move “{c.title}” up</DropdownMenuItem>)}\n        {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`down-${c.pos}`} disabled={index === chapters.length - 1} onSelect={() => moveChapter(index, 1)}>Move “{c.title}” down</DropdownMenuItem>)}
         {!reading && canWrite && <DropdownMenuItem onSelect={addChapter}><Plus />New chapter</DropdownMenuItem>}
       </DropdownMenuContent></DropdownMenu>
       {!reading && canWrite && <><Button variant="ghost" size="icon" aria-label="Bold" title="Bold" onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Button><Button variant="ghost" size="icon" aria-label="Italic" title="Italic" onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></Button></>}
