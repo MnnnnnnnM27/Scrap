@@ -35,10 +35,15 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
     });
     onChange({ ...book, [side]: value });
   };
-  const addChapter = () => editor.chain().focus().insertContentAt(editor.state.doc.content.size, [
-    { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: `Chapter ${chapters.length + 1}` }] },
-    { type: "paragraph" },
-  ]).run();
+  const addChapter = () => {
+    const existing = new Set(chapters.map(chapter => chapter.title));
+    let number = chapters.length + 1;
+    while (existing.has(`Chapter ${number}`)) number += 1;
+    editor.chain().focus().insertContentAt(editor.state.doc.content.size, [
+      { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: `Chapter ${number}` }] },
+      { type: "paragraph" },
+    ]).run();
+  };
   const moveChapter = (index: number, direction: -1 | 1) => {
     const target = index + direction;
     if (target < 0 || target >= chapters.length) return;
@@ -67,7 +72,7 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
   };
   const renameChapter = (chapter: { title: string; pos: number }) => {
     const next = window.prompt("Rename chapter", chapter.title);
-    if (next === null || !next.trim()) return;
+    if (next === null || !next.trim() || next.trim() === chapter.title) return;
     const node = editor.state.doc.nodeAt(chapter.pos);
     if (!node) return;
     editor.chain().focus().insertContentAt({ from: chapter.pos + 1, to: chapter.pos + node.nodeSize - 1 }, next.trim()).run();
