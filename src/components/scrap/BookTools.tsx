@@ -39,7 +39,24 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
     { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: `Chapter ${chapters.length + 1}` }] },
     { type: "paragraph" },
   ]).run();
-  const moveChapter = (index: number, direction: -1 | 1) => {\n    const target = index + direction;\n    if (target < 0 || target >= chapters.length) return;\n    const doc = editor.state.doc;\n    const firstIndex = Math.min(index, target);\n    const first = chapters[firstIndex];\n    const second = chapters[firstIndex + 1];\n    if (!first || !second) return;\n    const start = first.pos;\n    const middle = second.pos;\n    const end = chapters[firstIndex + 2]?.pos ?? doc.content.size;\n    const earlier = doc.slice(start, middle).content;\n    const later = doc.slice(middle, end).content;\n    const swapped = later.append(earlier);\n    const tr = editor.state.tr.replaceWith(start, end, swapped);\n    editor.view.dispatch(tr);\n  };\n  const renameChapter = (chapter: { title: string; pos: number }) => {
+  const moveChapter = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= chapters.length) return;
+    const doc = editor.state.doc;
+    const firstIndex = Math.min(index, target);
+    const first = chapters[firstIndex];
+    const second = chapters[firstIndex + 1];
+    if (!first || !second) return;
+    const start = first.pos;
+    const middle = second.pos;
+    const end = chapters[firstIndex + 2]?.pos ?? doc.content.size;
+    const earlier = doc.slice(start, middle).content;
+    const later = doc.slice(middle, end).content;
+    const swapped = later.append(earlier);
+    const tr = editor.state.tr.replaceWith(start, end, swapped);
+    editor.view.dispatch(tr);
+  };
+  const renameChapter = (chapter: { title: string; pos: number }) => {
     const next = window.prompt("Rename chapter", chapter.title);
     if (next === null || !next.trim()) return;
     const node = editor.state.doc.nodeAt(chapter.pos);
@@ -54,7 +71,9 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
       </div>
       <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Chapters" title="Chapters"><List /></Button></DropdownMenuTrigger><DropdownMenuContent>
         {chapters.map(c => <DropdownMenuItem key={c.pos} onSelect={() => { onReading(false); editor.chain().focus().setTextSelection(c.pos + 1).scrollIntoView().run(); }}>{c.title}</DropdownMenuItem>)}
-        {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`rename-${c.pos}`} onSelect={() => renameChapter(c)}>Rename “{c.title}”</DropdownMenuItem>)}\n        {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`up-${c.pos}`} disabled={index === 0} onSelect={() => moveChapter(index, -1)}>Move “{c.title}” up</DropdownMenuItem>)}\n        {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`down-${c.pos}`} disabled={index === chapters.length - 1} onSelect={() => moveChapter(index, 1)}>Move “{c.title}” down</DropdownMenuItem>)}
+        {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`rename-${c.pos}`} onSelect={() => renameChapter(c)}>Rename “{c.title}”</DropdownMenuItem>)}
+        {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`up-${c.pos}`} disabled={index === 0} onSelect={() => moveChapter(index, -1)}>Move “{c.title}” up</DropdownMenuItem>)}
+        {!reading && canWrite && chapters.map((c, index) => <DropdownMenuItem key={`down-${c.pos}`} disabled={index === chapters.length - 1} onSelect={() => moveChapter(index, 1)}>Move “{c.title}” down</DropdownMenuItem>)}
         {!reading && canWrite && <DropdownMenuItem onSelect={addChapter}><Plus />New chapter</DropdownMenuItem>}
       </DropdownMenuContent></DropdownMenu>
       {!reading && canWrite && <><Button variant="ghost" size="icon" aria-label="Bold" title="Bold" onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Button><Button variant="ghost" size="icon" aria-label="Italic" title="Italic" onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></Button></>}
@@ -62,9 +81,11 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
       <span className="ml-auto text-xs tabular-nums text-muted-foreground">{words.toLocaleString()} / {book.word_target.toLocaleString()}</span>
       <progress aria-label="Writing target" className="book-progress h-1 w-16" value={words} max={book.word_target} />
     </div>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto"><DialogTitle>Book settings</DialogTitle>\n      <label className="block space-y-1 text-sm">Book title<input aria-label="Book title" className="w-full rounded-md border border-input bg-background p-2" value={title} onChange={e => onTitleChange(e.target.value)} /></label>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto"><DialogTitle>Book settings</DialogTitle>
+      <label className="block space-y-1 text-sm">Book title<input aria-label="Book title" className="w-full rounded-md border border-input bg-background p-2" value={title} onChange={e => onTitleChange(e.target.value)} /></label>
       {([["author", "Author"], ["subtitle", "Subtitle"]] as const).map(([key, label]) => <label key={key} className="block space-y-1 text-sm">{label}<input aria-label={label} className="w-full rounded-md border border-input bg-background p-2" value={book[key]} onChange={e => onChange({ ...book, [key]: e.target.value })} /></label>)}
-      <label className="block space-y-1 text-sm">Summary<textarea aria-label="Book summary" rows={3} className="w-full rounded-md border border-input bg-background p-2" value={book.summary} onChange={e => onChange({ ...book, summary: e.target.value })} /></label>\n      <label className="block space-y-1 text-sm">Back-cover blurb<textarea aria-label="Back-cover blurb" rows={3} className="w-full rounded-md border border-input bg-background p-2" value={book.blurb} onChange={e => onChange({ ...book, blurb: e.target.value })} /></label>
+      <label className="block space-y-1 text-sm">Summary<textarea aria-label="Book summary" rows={3} className="w-full rounded-md border border-input bg-background p-2" value={book.summary} onChange={e => onChange({ ...book, summary: e.target.value })} /></label>
+      <label className="block space-y-1 text-sm">Back-cover blurb<textarea aria-label="Back-cover blurb" rows={3} className="w-full rounded-md border border-input bg-background p-2" value={book.blurb} onChange={e => onChange({ ...book, blurb: e.target.value })} /></label>
       <label className="block space-y-1 text-sm">Word target<input aria-label="Word target" type="number" min={1} max={1000000} className="w-full rounded-md border border-input bg-background p-2" value={book.word_target} onChange={e => { const n = Number(e.target.value); if (n > 0) onChange({ ...book, word_target: Math.min(1000000, Math.round(n)) }); }} /></label>
       <div className="grid grid-cols-2 gap-4">{(["front_cover", "back_cover"] as const).map(side => <div key={side} className="space-y-2">
         <p className="text-sm">{side === "front_cover" ? "Front cover" : "Back cover"}</p>
