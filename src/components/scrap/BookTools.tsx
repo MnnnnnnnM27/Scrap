@@ -170,7 +170,16 @@ export function BookReader({ title, book, html, onExit }: { title: string; book:
     if (!item) return null;
     if (item.kind === "cover") return <div className="flex h-full flex-col items-center justify-center text-center">{book.front_cover && <img src={book.front_cover} alt="Front cover" className="mb-8 max-h-[55%] max-w-[78%] object-contain" />}<div className="mt-auto mb-auto"><h1 className="text-3xl font-semibold tracking-tight">{title || "Untitled"}</h1>{book.subtitle && <p className="mt-4 text-lg">{book.subtitle}</p>}{book.summary && <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed opacity-75">{book.summary}</p>}<p className="mt-8 text-sm opacity-70">{book.author}</p></div></div>;
     if (item.kind === "back") return <div className="flex h-full flex-col justify-center">{book.back_cover && <img src={book.back_cover} alt="Back cover" className="mb-8 max-h-[48%] w-full object-contain" />}<p className="whitespace-pre-wrap leading-relaxed">{book.blurb}</p></div>;
-    return <div className="scrap-editor h-full min-h-0 overflow-y-auto"><div className="ProseMirror" dangerouslySetInnerHTML={{ __html: item.html || "" }} /></div>;
+    const parsed = new DOMParser().parseFromString(item.html || "", "text/html");
+    const heading = parsed.body.querySelector("h1");
+    const overview = heading ? book.chapter_overviews[heading.textContent?.trim() ?? ""] : "";
+    if (heading && overview) {
+      const note = document.createElement("p");
+      note.className = "book-chapter-overview";
+      note.textContent = overview;
+      heading.insertAdjacentElement("afterend", note);
+    }
+    return <div className="scrap-editor h-full min-h-0 overflow-y-auto"><div className="ProseMirror" dangerouslySetInnerHTML={{ __html: parsed.body.innerHTML }} /></div>;
   };
   return <div ref={root} className={`book-reader-root ${fullscreen ? "book-reader-fallback" : ""} ${theme}`} style={{ fontFamily: font, fontSize: book.reader_font_size }}>
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-current/10 px-4 sm:px-7">
