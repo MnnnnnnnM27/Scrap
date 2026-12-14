@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/react";
-import { BookOpen, Bold, ChevronLeft, ChevronRight, ImagePlus, Italic, List, Maximize2, Minimize2, Pencil, Plus, Settings2, X } from "lucide-react";
+import { BookOpen, Bold, ChevronLeft, ChevronRight, ImagePlus, Italic, List, Minimize2, Pencil, Plus, Settings2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
