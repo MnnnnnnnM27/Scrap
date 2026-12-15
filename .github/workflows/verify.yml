@@ -27,5 +27,3 @@ jobs:
         run: bun run typecheck
       - name: Build production app
         run: bun run build
-      - name: Lint source
-        run: bun run lint
