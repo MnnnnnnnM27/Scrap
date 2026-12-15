@@ -1,9 +1,8 @@
 import { Link } from '@tanstack/react-router';
-import { BookOpen, ChevronRight, Menu, Settings, Trash2, FileText, Folder, Plus, Sparkles, Users, PanelLeftClose } from 'lucide-react';
+import { BookOpen, ChevronRight, Menu, Settings, Trash2, FileText, Folder, Plus, Sparkles, Users, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { ScrapMark } from './ScrapLogo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/use-auth';
 import type { ScrapDocument, ScrapFolder } from '@/lib/scrap-types';
@@ -34,8 +33,8 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'pages', co
     <div className={cn("mb-6 flex h-11 items-center", isCollapsed ? "justify-center" : "justify-between px-2")}>
       <Button variant="ghost" aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={()=>{onToggleCollapse?.();setOpen(false);}} className={cn("h-10 text-brand hover:bg-accent",isCollapsed ? "w-10 justify-center px-0" : "min-w-0 flex-1 justify-start gap-3 px-1")}>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.span key={isCollapsed ? "scrap-mark" : "sidebar-toggle"} initial={{opacity:0,scale:.78,rotate:-7}} animate={{opacity:1,scale:1,rotate:0}} exit={{opacity:0,scale:.82,rotate:7}} transition={{type:"spring",stiffness:440,damping:27,mass:.62}} className="flex h-7 w-7 shrink-0 items-center justify-center">
-            {isCollapsed ? <ScrapMark className="h-7 w-7"/> : <PanelLeftClose className="h-[18px] w-[18px]"/>}
+          <motion.span key={isCollapsed ? "sidebar-expand" : "sidebar-collapse"} initial={{opacity:0,scale:.78,rotate:-7}} animate={{opacity:1,scale:1,rotate:0}} exit={{opacity:0,scale:.82,rotate:7}} transition={{type:"spring",stiffness:440,damping:27,mass:.62}} className="flex h-7 w-7 shrink-0 items-center justify-center">
+            {isCollapsed ? <PanelLeftOpen className="h-[18px] w-[18px]"/> : <PanelLeftClose className="h-[18px] w-[18px]"/>}
           </motion.span>
         </AnimatePresence>
         {!isCollapsed && <span className="font-semibold tracking-normal text-foreground">Scrap</span>}
