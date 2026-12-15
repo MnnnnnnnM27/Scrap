@@ -17,7 +17,6 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'pages', co
   const { user } = useAuth();
   const ownPages = documents.filter(d => d.kind === 'page' && d.user_id === user?.id && !d.parent_id);
   const shared = documents.filter(d => d.kind === 'page' && d.user_id !== user?.id);
-  const pages = ownPages.filter(d => !d.book);
   const books = ownPages.filter(d => !!d.book);
   const item = (section: WorkspaceSection, label: string, icon: React.ReactNode, count?: number) => (
     <Link onClick={()=>setOpen(false)} to="/" search={{ view: section }} title={isCollapsed ? label : undefined} aria-current={active === section ? 'page' : undefined} className={cn('flex min-h-10 items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground', isCollapsed ? 'justify-center px-0' : 'gap-3 px-3', active === section && 'bg-accent font-medium text-foreground')}>
