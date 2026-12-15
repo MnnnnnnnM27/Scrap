@@ -680,3 +680,16 @@ html[data-surface="flat"] .quick-find {
   font-style: italic;
   opacity: .72;
 }
+
+
+/* Respect system reduced-motion preferences throughout Scrap, not just the reader. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
