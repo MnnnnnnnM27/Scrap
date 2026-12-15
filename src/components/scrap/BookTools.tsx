@@ -10,6 +10,14 @@ import { paginateBook } from "@/lib/books";
 
 export function BookTools({ editor, book, onChange, title, onTitleChange, reading, onReading, words, canWrite = true }: { canWrite?: boolean; editor: Editor; book: BookMetadata; onChange: (book: BookMetadata) => void; title: string; onTitleChange: (title: string) => void; reading: boolean; onReading: (value: boolean) => void; words: number }) {
   const [open, setOpen] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const [overviewChapter, setOverviewChapter] = useState<string | null>(null);
+  const [overviewDraft, setOverviewDraft] = useState("");
+  useEffect(() => {
+    const showSettings = () => setOpen(true);
+    window.addEventListener("scrap:book-settings", showSettings);
+    return () => window.removeEventListener("scrap:book-settings", showSettings);
+  }, []);
   const [chapters, setChapters] = useState<{ title: string; pos: number }[]>([]);
   useEffect(() => {
     const update = () => {
@@ -62,13 +70,17 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
     editor.view.dispatch(tr);
   };
   const editOverview = (chapter: { title: string; pos: number }) => {
-    const current = book.chapter_overviews[chapter.title] ?? "";
-    const next = window.prompt(`Overview for “${chapter.title}”`, current);
-    if (next === null) return;
+    setOverviewChapter(chapter.title);
+    setOverviewDraft(book.chapter_overviews[chapter.title] ?? "");
+    setOverviewOpen(true);
+  };
+  const saveOverview = () => {
+    if (!overviewChapter) return;
     const chapter_overviews = { ...book.chapter_overviews };
-    if (next.trim()) chapter_overviews[chapter.title] = next.trim();
-    else delete chapter_overviews[chapter.title];
+    if (overviewDraft.trim()) chapter_overviews[overviewChapter] = overviewDraft.trim();
+    else delete chapter_overviews[overviewChapter];
     onChange({ ...book, chapter_overviews });
+    setOverviewOpen(false);
   };
   const renameChapter = (chapter: { title: string; pos: number }) => {
     const next = window.prompt("Rename chapter", chapter.title);
@@ -124,6 +136,12 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
         <label className="block space-y-1 text-sm">Page geometry<select aria-label="Page geometry" className="w-full rounded-md border border-input bg-background p-2" value={book.reader_page_style} onChange={e => onChange({ ...book, reader_page_style: e.target.value as BookMetadata["reader_page_style"] })}><option value="card">Card style</option><option value="full">Full rectangles</option></select></label>
       </div>
     </DialogContent></Dialog>
+    <Dialog open={overviewOpen} onOpenChange={setOverviewOpen}><DialogContent aria-describedby={undefined} className="sm:max-w-lg">
+      <DialogTitle>Chapter overview</DialogTitle>
+      <p className="text-sm text-muted-foreground">{overviewChapter ? `Add a short introduction for ${overviewChapter}.` : "Add a short introduction for this chapter."}</p>
+      <textarea aria-label="Chapter overview" autoFocus rows={6} value={overviewDraft} onChange={event => setOverviewDraft(event.target.value)} placeholder="What is this chapter about?" className="w-full resize-y rounded-xl border border-input bg-background p-3 text-sm leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+      <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => setOverviewOpen(false)}>Cancel</Button><Button onClick={saveOverview}>Save overview</Button></div>
+    </DialogContent></Dialog>
   </>;
 }
 
@@ -162,6 +180,7 @@ export function BookReader({ title, book, html, onExit }: { title: string; book:
   ], [pages]);
   const pagesPerSpread = singlePage ? 1 : 2;
   const lastSpread = Math.max(0, Math.ceil(readerPages.length / pagesPerSpread) - 1);
+  useEffect(() => { setSpread(value => Math.min(value, lastSpread)); }, [lastSpread]);
   const move = (direction: number) => setSpread(value => Math.max(0, Math.min(lastSpread, value + direction)));
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
