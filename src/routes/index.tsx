@@ -169,7 +169,7 @@ function Home() {
         </header>
 
         <div className={cn("flex flex-wrap items-center gap-3 sm:gap-4", classic ? "mb-7" : "mb-10")}>
-          {!appSettings.pages_only && view !== "books" && view !== "shared" && <ViewSwitcher view={view === "shared" ? "all" : view} onChange={setView} />}
+          {!appSettings.pages_only && view !== "books" && view !== "shared" && <ViewSwitcher view={view} onChange={setView} />}
           {view !== "all" && view !== "shared" && view !== "books" && (
             <Button
               variant="ghost"
