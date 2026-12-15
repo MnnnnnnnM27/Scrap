@@ -76,8 +76,10 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
     const node = editor.state.doc.nodeAt(chapter.pos);
     if (!node) return;
     editor.chain().focus().insertContentAt({ from: chapter.pos + 1, to: chapter.pos + node.nodeSize - 1 }, next.trim()).run();
-    if (book.chapter_overviews[chapter.title]) {
-      const chapter_overviews = { ...book.chapter_overviews, [next.trim()]: book.chapter_overviews[chapter.title] };
+    const overview = book.chapter_overviews[chapter.title];
+    if (overview) {
+      const chapter_overviews: Record<string, string> = { ...book.chapter_overviews };
+      chapter_overviews[next.trim()] = overview;
       delete chapter_overviews[chapter.title];
       onChange({ ...book, chapter_overviews });
     }
