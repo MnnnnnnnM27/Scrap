@@ -45,3 +45,16 @@
 - [ ] Sidebar navigation and shared-list verification: checks stopped on missing Settings/Sidebar controls; inspect actual navigation state and rerun.
 - [ ] DOCX/PDF imports: late DOCX check timed out before imported content appeared; PDF check was not reached.
 - [ ] Real spoken dictation transcription remains unverified; test microphone only verified recording controls and waveform.
+
+
+## v6.1 completion and verification — 2026-12-14
+- [x] Add a dedicated New Chapter action and a proper chapter-overview editor; overview text is stored with book metadata and shown at the start of its chapter in Reader.
+- [x] Improve reader pagination by splitting oversized paragraphs at word boundaries while preserving inline marks; scroll overflow rather than clipping content.
+- [x] Make the reader responsive: desktop uses two-page spreads; narrow screens use one page per step and clamp the current position when the viewport changes.
+- [x] Add a Book Settings action in the Reader toolbar; return to the editor to open settings, and respect read-only permissions.
+- [x] Apply system reduced-motion preferences across the app.
+- [x] Add automated verification to GitHub Actions: 47 tests across 13 files, TypeScript check, and production build all pass on the verified commit.
+- [x] Confirm no active Presentations routes or UI remain. Historical database migration and generated type references are retained intentionally.
+- [ ] Manual signed-in desktop/mobile regression: Books persistence and fullscreen behavior, sidebar/folder navigation, shared-page owner/editor/viewer flows, split view, AI context/completion, and actual file imports.
+- [ ] Production-only offline verification: the PWA service worker is intentionally disabled in Lovable previews; verify cached Home and page reopening/editing on an installed production build before closing this item.
+- [ ] Real microphone transcription: test with an actual microphone and configured transcription service; the browser test microphone only covered recording controls and waveform.
