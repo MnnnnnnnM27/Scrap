@@ -3,7 +3,12 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
-type OAuthData = {\n  redirect_url?: string;\n  redirect_to?: string;\n  client?: { name?: string; client_name?: string };\n};\ntype OAuthResult = { data: OAuthData | null; error: { message: string } | null };
+type OAuthData = {
+  redirect_url?: string;
+  redirect_to?: string;
+  client?: { name?: string; client_name?: string };
+};
+type OAuthResult = { data: OAuthData | null; error: { message: string } | null };
 type OAuthApi = {
   getAuthorizationDetails: (id: string) => Promise<OAuthResult>;
   approveAuthorization: (id: string) => Promise<OAuthResult>;
