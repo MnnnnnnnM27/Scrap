@@ -146,7 +146,7 @@ export function BookTools({ editor, book, onChange, title, onTitleChange, readin
 }
 
 type ReaderPage = { kind: "cover" | "content" | "back"; html?: string };
-export function BookReader({ title, book, html, onExit }: { title: string; book: BookMetadata; html: string; onExit: () => void }) {
+export function BookReader({ title, book, html, onExit, canWrite = true }: { title: string; book: BookMetadata; html: string; onExit: () => void; canWrite?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState<string[]>([]);
   const [spread, setSpread] = useState(0);
@@ -220,7 +220,7 @@ export function BookReader({ title, book, html, onExit }: { title: string; book:
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-current/10 px-4 sm:px-7">
       <span className="max-w-[45%] truncate text-sm font-medium">{title || "Untitled"}</span>
       <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" aria-label="Book settings" title="Book settings" onClick={() => { onExit(); window.dispatchEvent(new Event("scrap:book-settings")); }}><Settings2 /></Button>
+        <Button variant="ghost" size="icon" aria-label="Book settings" title="Book settings" disabled={!canWrite} onClick={() => { onExit(); window.dispatchEvent(new Event("scrap:book-settings")); }}><Settings2 /></Button>
         <Button variant="ghost" size="icon" aria-label={nativeFullscreen || fullscreen ? "Exit fullscreen" : "Fullscreen"} onClick={() => { if (nativeFullscreen) void document.exitFullscreen(); else if (fullscreen) setFallbackFullscreen(false); else if (root.current?.requestFullscreen) void root.current.requestFullscreen().then(() => setNativeFullscreen(true)).catch(() => setFallbackFullscreen(true)); }}><Minimize2 /></Button>
         <Button variant="ghost" size="icon" aria-label="Exit reader" onClick={onExit}><X /></Button>
       </div>
