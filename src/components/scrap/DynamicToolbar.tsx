@@ -12,7 +12,8 @@ import { toast } from 'sonner';
 export function DynamicToolbar({editor,kind,slashMenu,onAsk,zen = false}: {editor:Editor;kind:DocKind;slashMenu?:ReactNode;onAsk?:()=>void;zen?:boolean}) {
  const reduced = useReducedMotion();
  const [position,setPosition] = useState<{top:number;left:number;selected:boolean;blockPos:number;blockSize:number} | null>(null);
- const [expanded,setExpanded] = useState(false);\n const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+ const [expanded,setExpanded] = useState(false);
+ const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const state = useEditorState({editor, selector:({editor:e}) => ({bold:e.isActive('bold'),italic:e.isActive('italic'),underline:e.isActive('underline'),table:e.isActive('table'),code:e.isActive('codeBlock'),image:e.isActive('image'),callout:e.isActive('callout'),heading:([1,2,3,4,5,6] as const).find(level=>e.isActive('heading',{level})) ?? 0})});
  useEffect(() => {
   let timer: ReturnType<typeof setTimeout> | undefined;
