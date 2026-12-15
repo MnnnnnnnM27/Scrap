@@ -21,22 +21,24 @@ function readFolderOpenState(): Record<string, boolean> {
   }
 }
 
-function saveFolderOpenState(id: string, isOpen: boolean) {
+function writeFolderOpenState(state: Record<string, boolean>) {
   try {
-    const state = readFolderOpenState();
-    localStorage.setItem(FOLDER_STATE_KEY, JSON.stringify({ ...state, [id]: isOpen }));
+    localStorage.setItem(FOLDER_STATE_KEY, JSON.stringify(state));
   } catch {
     // Keep folder navigation usable when storage is unavailable.
   }
 }
 
-function folderDefaultOpen(id: string) {
-  const state = readFolderOpenState();
-  return state[id] ?? true;
-}
-
 export function WorkspaceSidebar({ documents, folders = [], active = 'pages', collapsed = false, onToggleCollapse, onCreate }: { documents: ScrapDocument[]; folders?: ScrapFolder[]; active?: WorkspaceSection; collapsed?: boolean; onToggleCollapse?: () => void; onCreate?: (kind: 'note' | 'page' | 'book') => void }) {
   const [open,setOpen] = useState(false);
+  const [folderOpenState, setFolderOpenState] = useState<Record<string, boolean>>(() => readFolderOpenState());
+  const setFolderOpen = (id: string, isOpen: boolean) => {
+    setFolderOpenState(previous => {
+      const next = { ...previous, [id]: isOpen };
+      writeFolderOpenState(next);
+      return next;
+    });
+  };
   const isCollapsed = collapsed && !open;
   const { user } = useAuth();
   const ownPages = documents.filter(d => d.kind === 'page' && d.user_id === user?.id && !d.parent_id);
@@ -80,7 +82,7 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'pages', co
           {folders.map(folder => {
             const folderPages = ownPages.filter(doc => doc.folder_id === folder.id);
             return (
-              <details key={folder.id} className="group/folder" defaultOpen={folderDefaultOpen(folder.id)} onToggle={event => saveFolderOpenState(folder.id, event.currentTarget.open)}>
+              <details key={folder.id} className="group/folder" open={folderOpenState[folder.id] ?? true} onToggle={event => setFolderOpen(folder.id, event.currentTarget.open)}>
                 <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-[13px] text-muted-foreground hover:bg-accent/60 hover:text-foreground">
                   <ChevronRight className="h-3.5 w-3.5 transition-transform group-open/folder:rotate-90" />
                   <Folder className="h-3.5 w-3.5" style={{ color: `var(--folder-${folder.color})`, fill: `color-mix(in oklab, var(--folder-${folder.color}) 20%, transparent)` }} />
@@ -94,7 +96,7 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'pages', co
           {(() => {
             const unfiledPages = ownPages.filter(doc => !doc.folder_id || !folders.some(folder => folder.id === doc.folder_id));
             return unfiledPages.length ? (
-              <details className="group/folder" defaultOpen={folderDefaultOpen('__unfiled__')} onToggle={event => saveFolderOpenState('__unfiled__', event.currentTarget.open)}>
+              <details className="group/folder" open={folderOpenState.__unfiled__ ?? true} onToggle={event => setFolderOpen('__unfiled__', event.currentTarget.open)}>
                 <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-[13px] text-muted-foreground hover:bg-accent/60 hover:text-foreground">
                   <ChevronRight className="h-3.5 w-3.5 transition-transform group-open/folder:rotate-90" />
                   <Folder className="h-3.5 w-3.5" />
