@@ -148,7 +148,11 @@ export const writeForDoc = createServerFn({ method: "POST" })
         model: createLovableAiGatewayProvider(key)(GEMINI_MODEL),
         system:
           "You write directly into the user's document. Output ONLY the content to insert, in Markdown " +
-          "(headings, lists, tables allowed). No preamble, no explanation, no quotes. Be concise.",
+          "(headings, lists, tables allowed). No preamble, no explanation, no quotes. Be concise. " +
+          "Use a relaxed, natural, conversational voice by default — like a helpful person, not a formal report. " +
+          "Choose everyday wording and clear sentences; avoid stiff, corporate, or overly polished phrasing. " +
+          "Don't force slang or make the writing childish. Match the user's tone when it is clear, and keep " +
+          "school or factual writing accurate and appropriate.",
         prompt: (data.context ? `Document so far:\n${data.context}\n\n` : "") + `Request: ${data.prompt}`,
       });
       return { markdown: text.trim() };
