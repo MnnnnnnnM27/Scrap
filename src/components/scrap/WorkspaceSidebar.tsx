@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { BookOpen, ChevronRight, Menu, Settings, Trash2, FileText, Folder, Plus, Sparkles, Users, PanelLeftClose } from 'lucide-react';
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ScrapMark } from './ScrapLogo';
 import { Button } from '@/components/ui/button';
@@ -33,12 +34,15 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'pages', co
 
     <div className={cn("mb-6 flex h-11 items-center", isCollapsed ? "justify-center" : "justify-between px-2")}>
       <Button variant="ghost" aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={()=>{onToggleCollapse?.();setOpen(false);}} className={cn("h-10 text-brand hover:bg-accent",isCollapsed ? "w-10 justify-center px-0" : "min-w-0 flex-1 justify-start gap-3 px-1")}>
-        <ScrapMark className="h-7 w-7 shrink-0"/>{!isCollapsed && <span className="font-semibold tracking-normal text-foreground">Scrap</span>}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={isCollapsed ? "scrap-mark" : "sidebar-toggle"} initial={{opacity:0,scale:.78,rotate:-7}} animate={{opacity:1,scale:1,rotate:0}} exit={{opacity:0,scale:.82,rotate:7}} transition={{type:"spring",stiffness:440,damping:27,mass:.62}} className="flex h-7 w-7 shrink-0 items-center justify-center">
+            {isCollapsed ? <ScrapMark className="h-7 w-7"/> : <PanelLeftClose className="h-[18px] w-[18px]"/>}
+          </motion.span>
+        </AnimatePresence>
+        {!isCollapsed && <span className="font-semibold tracking-normal text-foreground">Scrap</span>}
       </Button>
-      {!isCollapsed && <Button variant="ghost" size="icon" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={onToggleCollapse} className="h-8 w-8 text-muted-foreground"><PanelLeftClose className="h-4 w-4"/></Button>}
     </div>
     <nav className="space-y-1">
-      {item('pages', 'Pages', <FileText className="h-4 w-4" />, pages.length)}
       {item('books', 'Books', <BookOpen className="h-4 w-4" />, books.length)}
       {item('shared', 'Shared with me', <Users className="h-4 w-4" />, shared.length)}
       <Link onClick={()=>setOpen(false)} to="/research" title={isCollapsed ? "Research" : undefined} className={cn("flex min-h-10 items-center rounded-xl text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",isCollapsed ? "justify-center px-0" : "gap-3 px-3")}><Sparkles className="h-4 w-4"/>{!isCollapsed && "Research"}</Link>
@@ -87,7 +91,7 @@ export function WorkspaceSidebar({ documents, folders = [], active = 'pages', co
       <Link to="/trash" aria-label="Trash" title="Trash" onClick={()=>setOpen(false)} className={cn("rounded-lg p-2 text-muted-foreground hover:bg-accent",isCollapsed && "h-10 w-10 flex items-center justify-center")}><Trash2 className="h-4 w-4"/>{!isCollapsed && <span className="sr-only">Trash</span>}</Link>
     </footer>
   </>;
-  return <><aside className={cn("glass workspace-sidebar fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border px-2 py-4 transition-[width] duration-200", collapsed ? "w-16" : "w-64")} aria-label="Workspace">{content}</aside>
+  return <><aside className={cn("glass workspace-sidebar fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border px-2 py-4 transition-[width] duration-200 md:flex", collapsed ? "w-16" : "w-64")} aria-label="Workspace">{content}</aside>
     <Button variant="ghost" size="icon" aria-label="Open workspace" onClick={()=>setOpen(true)} className="glass fixed top-5 left-5 z-40 h-11 w-11 rounded-full md:hidden"><Menu/></Button>
     <Sheet open={open} onOpenChange={setOpen}><SheetContent side="left" className="flex w-[min(320px,90vw)] flex-col px-3 pb-4"><SheetHeader><SheetTitle className="sr-only">Workspace</SheetTitle></SheetHeader>{content}</SheetContent></Sheet>
   </>;
