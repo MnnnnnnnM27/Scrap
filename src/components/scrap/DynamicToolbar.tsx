@@ -2,7 +2,7 @@ import { useEditorState, type Editor } from '@tiptap/react';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { DOMSerializer, Slice, Fragment } from '@tiptap/pm/model';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, Copy, GripVertical, Type, Italic, Link2, List, ListOrdered, Plus, Sparkles, Trash2, Underline } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 export function DynamicToolbar({editor,kind,slashMenu,onAsk,zen = false}: {editor:Editor;kind:DocKind;slashMenu?:ReactNode;onAsk?:()=>void;zen?:boolean}) {
  const reduced = useReducedMotion();
  const [position,setPosition] = useState<{top:number;left:number;selected:boolean;blockPos:number;blockSize:number} | null>(null);
- const [expanded,setExpanded] = useState(false);
+ const [expanded,setExpanded] = useState(false);\n const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const state = useEditorState({editor, selector:({editor:e}) => ({bold:e.isActive('bold'),italic:e.isActive('italic'),underline:e.isActive('underline'),table:e.isActive('table'),code:e.isActive('codeBlock'),image:e.isActive('image'),callout:e.isActive('callout'),heading:([1,2,3,4,5,6] as const).find(level=>e.isActive('heading',{level})) ?? 0})});
  useEffect(() => {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -22,14 +22,14 @@ export function DynamicToolbar({editor,kind,slashMenu,onAsk,zen = false}: {edito
   const blur = () => {};
   place();
   editor.on('selectionUpdate',select);editor.on('focus',select);editor.on('update',type);editor.on('blur',blur);window.addEventListener('scroll',place,true);window.addEventListener('resize',place);
-  return () => {clearTimeout(timer);editor.off('selectionUpdate',select);editor.off('focus',select);editor.off('update',type);editor.off('blur',blur);window.removeEventListener('scroll',place,true);window.removeEventListener('resize',place);};
+  return () => {clearTimeout(timer);if(closeTimer.current)clearTimeout(closeTimer.current);editor.off('selectionUpdate',select);editor.off('focus',select);editor.off('update',type);editor.off('blur',blur);window.removeEventListener('scroll',place,true);window.removeEventListener('resize',place);};
  },[editor]);
  const tool = (label:string,icon:ReactNode,run:()=>void,active=false) => <Button variant="ghost" size="icon" aria-label={label} title={label} onMouseDown={e=>e.preventDefault()} onClick={run} className={cn('h-8 w-8 shrink-0 rounded-lg text-foreground',active && 'bg-accent')} >{icon}</Button>;
  const c=()=>editor.chain().focus();
  const move=(direction:-1|1) => { if(!position) return; const {blockPos,blockSize}=position; const node=editor.state.doc.nodeAt(blockPos); if(!node) return; let target=0; if(direction===-1){editor.state.doc.forEach((_node,offset)=>{if(offset<blockPos)target=offset;});if(blockPos===0)return;}else{const next=editor.state.doc.nodeAt(blockPos+blockSize);if(!next)return;target=blockPos+next.nodeSize;} const tr=editor.state.tr.delete(blockPos,blockPos+blockSize).insert(target,node); tr.setSelection(TextSelection.near(tr.doc.resolve(target+1)));editor.view.dispatch(tr);editor.commands.focus(); };
  if(zen || !editor.isEditable) return null;
- return <div className="no-print fixed inset-y-24 right-3 z-40 flex max-w-[calc(100vw-24px)] items-center sm:inset-y-[112px] sm:right-5 pointer-events-none" data-dynamic-toolbar="rail">
- <motion.div layout={!reduced} role="toolbar" aria-label="Dynamic formatting" onMouseEnter={()=>setExpanded(true)} onMouseLeave={()=>setExpanded(false)} onFocusCapture={()=>setExpanded(true)} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setExpanded(false);}} transition={reduced ? {duration:0} : {type:'spring',stiffness:420,damping:32,mass:.7}} className={cn('glass pointer-events-auto max-h-full overflow-y-auto rounded-2xl p-1.5',slashMenu ? 'w-72' : 'w-[52px]')}>
+ return <div className="no-print fixed top-24 bottom-6 right-3 z-40 flex max-w-[calc(100vw-24px)] items-start sm:top-[112px] sm:right-5 pointer-events-none" data-dynamic-toolbar="rail">
+ <motion.div role="toolbar" aria-label="Dynamic formatting" onMouseEnter={()=>{if(closeTimer.current)clearTimeout(closeTimer.current);setExpanded(true);}} onMouseLeave={()=>{if(closeTimer.current)clearTimeout(closeTimer.current);closeTimer.current=setTimeout(()=>setExpanded(false),140);}} onFocusCapture={()=>{if(closeTimer.current)clearTimeout(closeTimer.current);setExpanded(true);}} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget)){if(closeTimer.current)clearTimeout(closeTimer.current);closeTimer.current=setTimeout(()=>setExpanded(false),140);}}} transition={reduced ? {duration:0} : {type:'spring',stiffness:360,damping:30,mass:.72}} className={cn('glass pointer-events-auto max-h-full overflow-y-auto rounded-2xl p-1.5',slashMenu ? 'w-72' : 'w-[52px]')}>
  {slashMenu ? <div data-dynamic-toolbar="slash">{slashMenu}</div> : <>
  <Popover><PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label="Text options" title="Text options" onMouseDown={e=>e.preventDefault()} className="h-9 w-9 rounded-xl text-brand"><Type className="h-[18px] w-[18px]"/></Button></PopoverTrigger><PopoverContent side="left" collisionPadding={16} className="w-60 max-h-[calc(100dvh-160px)] overflow-y-auto p-2">
  <div className="flex flex-wrap gap-1">{tool('Bold',<Bold className="h-4 w-4"/>,()=>c().toggleBold().run(),state.bold)}{tool('Italic',<Italic className="h-4 w-4"/>,()=>c().toggleItalic().run(),state.italic)}{kind==='page' && tool('Underline',<Underline className="h-4 w-4"/>,()=>c().toggleUnderline().run(),state.underline)}</div>
