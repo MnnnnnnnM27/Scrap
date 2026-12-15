@@ -133,7 +133,15 @@ export function BookReader({ title, book, html, onExit }: { title: string; book:
   const [pages, setPages] = useState<string[]>([]);
   const [spread, setSpread] = useState(0);
   const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
-  const [nativeFullscreen, setNativeFullscreen] = useState(false);\n  const [singlePage, setSinglePage] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches);\n  useEffect(() => {\n    const query = window.matchMedia("(max-width: 700px)");\n    const update = () => setSinglePage(query.matches);\n    update();\n    query.addEventListener("change", update);\n    return () => query.removeEventListener("change", update);\n  }, []);
+  const [nativeFullscreen, setNativeFullscreen] = useState(false);
+  const [singlePage, setSinglePage] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 700px)");
+    const update = () => setSinglePage(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   useEffect(() => { setPages(paginateBook(html)); setSpread(0); }, [html]);
   useEffect(() => {
     const target = root.current;
@@ -152,7 +160,8 @@ export function BookReader({ title, book, html, onExit }: { title: string; book:
     ...pages.map(page => ({ kind: "content" as const, html: page })),
     { kind: "back" },
   ], [pages]);
-  const pagesPerSpread = singlePage ? 1 : 2;\n  const lastSpread = Math.max(0, Math.ceil(readerPages.length / pagesPerSpread) - 1);
+  const pagesPerSpread = singlePage ? 1 : 2;
+  const lastSpread = Math.max(0, Math.ceil(readerPages.length / pagesPerSpread) - 1);
   const move = (direction: number) => setSpread(value => Math.max(0, Math.min(lastSpread, value + direction)));
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -192,7 +201,8 @@ export function BookReader({ title, book, html, onExit }: { title: string; book:
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-current/10 px-4 sm:px-7">
       <span className="max-w-[45%] truncate text-sm font-medium">{title || "Untitled"}</span>
       <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" aria-label="Book settings" title="Book settings" onClick={() => { onExit(); window.dispatchEvent(new Event("scrap:book-settings")); }}><Settings2 /></Button>\n        <Button variant="ghost" size="icon" aria-label={nativeFullscreen || fullscreen ? "Exit fullscreen" : "Fullscreen"} onClick={() => { if (nativeFullscreen) void document.exitFullscreen(); else if (fullscreen) setFallbackFullscreen(false); else if (root.current?.requestFullscreen) void root.current.requestFullscreen().then(() => setNativeFullscreen(true)).catch(() => setFallbackFullscreen(true)); }}><Minimize2 /></Button>
+        <Button variant="ghost" size="icon" aria-label="Book settings" title="Book settings" onClick={() => { onExit(); window.dispatchEvent(new Event("scrap:book-settings")); }}><Settings2 /></Button>
+        <Button variant="ghost" size="icon" aria-label={nativeFullscreen || fullscreen ? "Exit fullscreen" : "Fullscreen"} onClick={() => { if (nativeFullscreen) void document.exitFullscreen(); else if (fullscreen) setFallbackFullscreen(false); else if (root.current?.requestFullscreen) void root.current.requestFullscreen().then(() => setNativeFullscreen(true)).catch(() => setFallbackFullscreen(true)); }}><Minimize2 /></Button>
         <Button variant="ghost" size="icon" aria-label="Exit reader" onClick={onExit}><X /></Button>
       </div>
     </header>
